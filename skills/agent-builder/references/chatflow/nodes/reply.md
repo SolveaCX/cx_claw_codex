@@ -85,13 +85,13 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" api list-templates --keyword "platform" --pr
 - 后端会把 `ai_field_ids` 对应字段作为额外系统上下文注入；上游节点结果也可能作为历史节点结果注入，但不要把它当成稳定 prompt 变量。
 - REPLY 不承担路由、工具调用、条件判断。
 - REPLY 只有一个下游；需要多个下游时，必须由相邻路由节点承担分支。
-- REPLY 中写“请提供/请上传/请确认”只是发送提示，不表示已收集或已确认；必须连接 QUESTION 才会等待用户输入。
+- REPLY 中写“请提供/请上传/请确认”只是发送提示，不表示已收集或已确认；有出边时会等待一轮回复，需要结构化收集时再配置对应节点。
 - `PROMPT` / `TEMPLATE` / `DYNAMIC_TEMPLATE` 各自只使用对应字段；不要在普通 PROMPT 中写 `[[var:...]]`。
 
 ## Common Mistakes
 
 - 把固定话术写进 `PROMPT`。固定话术优先用模板；需要模型生成时才用 PROMPT。
-- 用 REPLY 问用户选项并期待分支。需要分支时用 `QUESTION(USER_REPLY)`。
+- 用 REPLY 问用户选项并期待分支。根据回复分支时，由下游 INTENT、QUESTION 或 AGENT 等适用节点判断。
 - 因为 REPLY 后还要继续流程，就误以为不能用 REPLY；REPLY 可以发送后接一个确定下游。
 - 想在 prompt 稳定使用上游输出，却没有先赋值到变量系统字段。
 - 动态模板把 selector 写成普通文本，或在 `template_content` 中引用下游/未连通节点。

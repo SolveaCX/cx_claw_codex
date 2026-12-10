@@ -25,7 +25,7 @@ TRANSFER_TO_HUMAN 表达的是客服会话接管。一旦执行，当前 chatflo
 | template_id | TEMPLATE 时必填                                         |
 | ai_field_ids | PROMPT 可注入的变量系统字段 id 数组                    |
 | disable_prev_node_results | PROMPT 是否不注入前序节点结果，默认 false             |
-| explain | 写入人工接管结果的说明；缺省时使用节点标题             |
+| explain | 简短说明接管事由。源中明确给出原因时保留原文，模板核验记录写入迁移计划             |
 
 ## Edges
 
@@ -33,10 +33,11 @@ TRANSFER_TO_HUMAN 表达的是客服会话接管。一旦执行，当前 chatflo
 
 ## Resource Dependencies
 
-TEMPLATE 转人工先查模板：
+TEMPLATE 转人工按当前项目的准确 ID 核对模板和启用状态。编辑器内新建模板后节点引用生成的项目模板 ID。
 
 ```bash
-node "<PLUGIN_ROOT>/plugin-cli.mjs" api list-templates --keyword "handoff" --pretty
+node "<PLUGIN_ROOT>/plugin-cli.mjs" template options --context "$context"
+node "<PLUGIN_ROOT>/plugin-cli.mjs" template get --context "$context" --id "$templateId"
 ```
 
 ## 限制

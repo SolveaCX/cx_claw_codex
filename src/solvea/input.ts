@@ -3,6 +3,18 @@ import { flag, option } from "../args.js";
 
 export type JsonObject = Record<string, unknown>;
 
+// Multi graphs sometimes store 64-bit node IDs as JSON numbers. Node 22's
+// reviver exposes the original token before conversion to a double loses bits.
+export function parseAgentJson(text: string): unknown {
+  return JSON.parse(text, (_key: string, value: unknown, context?: { source?: string }) =>
+    typeof value === "number" &&
+    !Number.isSafeInteger(value) &&
+    /^-?\d+$/.test(context?.source ?? "")
+      ? context!.source
+      : value,
+  );
+}
+
 export async function jsonData(args: string[], required = true): Promise<JsonObject> {
   const file = option(args, "--data-file");
   const raw = file ? await readFile(file, "utf8") : option(args, "--data");

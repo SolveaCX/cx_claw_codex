@@ -1,3 +1,4 @@
+import { parseAgentJson } from "./input.js";
 import type { Session } from "../types.js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, resolve } from "node:path";
@@ -165,7 +166,8 @@ export class SolveaClient {
         const text = await response.text();
         let value: unknown;
         try {
-          value = text ? JSON.parse(text) : undefined;
+          if (text)
+            value = path === "/api_v2/gpt/ap/queryAgent" ? parseAgentJson(text) : JSON.parse(text);
         } catch {
           value = { raw: text };
         }

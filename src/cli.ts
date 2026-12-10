@@ -32,7 +32,7 @@ import { installMarketplace, installScheduler, update } from "./update.js";
 import { SERVER_API_VERSION, TOOL_SCHEMA_VERSION, VERSION } from "./version.js";
 import { runSolveaKitWorkflow } from "./workflows/solvea-kit.js";
 import { runSupport } from "./workflows/support.js";
-import { runAgentBuilder } from "./workflows/agent-builder.js";
+import { agentBuilderNeedsTenant, runAgentBuilder } from "./workflows/agent-builder.js";
 import { runAgentTester } from "./workflows/tester.js";
 import { runDelivery, runPoc } from "./workflows/delivery.js";
 import { runKbBuilder } from "./workflows/kb-builder.js";
@@ -239,11 +239,7 @@ async function main(args = process.argv.slice(2)) {
   if (command === "agent-builder")
     return print(
       await runAgentBuilder(
-        ["validate", "compile", "merge-source", "validate-tool", "migration", "replay"].includes(
-          action ?? "",
-        )
-          ? undefined
-          : await tenantSession(rest),
+        agentBuilderNeedsTenant(action, businessArgs(rest)) ? await tenantSession(rest) : undefined,
         action,
         businessArgs(rest),
       ),

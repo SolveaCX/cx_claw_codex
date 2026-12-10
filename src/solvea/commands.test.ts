@@ -1,3 +1,7 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { compileChatflowSource } from "../workflows/chatflow-compiler.js";
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Session } from "../types.js";
 import { isNativeSolveaCommand, runSolveaCommand } from "./commands.js";
@@ -62,6 +66,109 @@ describe("native Solvea command registry", () => {
     await runSolveaCommand(session, "get-chatflow-graph", ["--agent-id", "7"]);
     expect(requests.at(-1)?.url).toEndWith("/queryGraph/latest");
     expect(requests.at(-1)?.body).toEqual({ agentId: 7 });
+  });
+
+  test("inspect only writes the selected baseline and preserves an existing file on failure", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cx-baseline-"));
+    const out = join(dir, "graph.json");
+    const inspect = (...args: string[]) =>
+      runAgentBuilder(session, "chatflow", ["inspect", "--agent-id", "7", "--out", out, ...args]);
+    let status = "DRAFT";
+    const graph = { nodes: [{ id: "order" }], edges: [] };
+    globalThis.fetch = (async (input) => {
+      const url = String(input);
+      if (url.endsWith("/bots")) return Response.json([{ projectId: 302 }]);
+      if (url.endsWith("/queryAgent"))
+        return Response.json([{ id: 7, meta: { chatFlowVersion: 2 } }]);
+      if (url.endsWith("/latest")) return Response.json({ agentId: 7, status, version: 3, graph });
+      if (url.endsWith("/queryGraph"))
+        return Response.json({ agentId: 7, status: "PUBLISHED", version: 2, graph });
+      throw new Error("unexpected URL " + url);
+    }) as typeof fetch;
+    try {
+      await writeFile(out, "previous");
+      expect(await inspect()).toMatchObject({ selection_required: true });
+      expect(await readFile(out, "utf8")).toBe("previous");
+      status = "PUBLISHED";
+      await expect(inspect("--source", "draft")).rejects.toThrow("no Chatflow draft");
+      expect(await readFile(out, "utf8")).toBe("previous");
+      status = "DRAFT";
+      expect(await inspect("--source", "draft")).toMatchObject({
+        selected_source: "draft",
+        version: 3,
+      });
+      expect(JSON.parse(await readFile(out, "utf8"))).toEqual(graph);
+      expect(await inspect("--source", "published")).toMatchObject({
+        selected_source: "latest_published",
+        version: 2,
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("deploy saves both skeleton and complete graph as DRAFT and replays the same commit", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cx-draft-"));
+    const out = join(dir, "graph.json");
+    const graph = compileChatflowSource({
+      entry: "reply",
+      nodes: [{ key: "reply", type: "reply", prompt: "Done" }],
+      edges: [{ from: "reply", to: "$finish" }],
+    });
+    const writes: { path: string; body: Record<string, unknown> }[] = [];
+    const originalState = process.env.CXCLAW_STATE_DIR;
+    const iterator = Object.getOwnPropertyDescriptor(process.stdin, Symbol.asyncIterator);
+    process.env.CXCLAW_STATE_DIR = dir;
+    globalThis.fetch = (async (input, init) => {
+      const path = new URL(String(input)).pathname;
+      if (path.endsWith("/bots")) return Response.json([{ projectId: 302 }]);
+      if (path.endsWith("/queryAgent"))
+        return Response.json([{ id: 7, type: "CHAT_FLOW", meta: {} }]);
+      if (path.endsWith("/createAgent") || path.endsWith("/updateAgent")) {
+        writes.push({ path, body: JSON.parse(String(init?.body)) });
+        return Response.json({ id: 7 });
+      }
+      if (path.includes("field") || path.includes("queryPlugin") || path.includes("template"))
+        return Response.json([]);
+      throw new Error("unexpected URL " + path);
+    }) as typeof fetch;
+    try {
+      await writeFile(out, JSON.stringify(graph));
+      const run = (...args: string[]) =>
+        runAgentBuilder(session, "chatflow", [
+          "deploy",
+          "--graph-file",
+          out,
+          "--agent-name",
+          "Claims",
+          ...args,
+        ]);
+      const preview = (await run("--phase", "preview")) as { confirmationToken: string };
+      Object.defineProperty(process.stdin, Symbol.asyncIterator, {
+        configurable: true,
+        value: async function* () {
+          yield preview.confirmationToken;
+        },
+      });
+      const commit = [
+        "--phase",
+        "commit",
+        "--idempotency-key",
+        "same-request",
+        "--confirmation-token-stdin",
+      ];
+      expect(await run(...commit)).toMatchObject({ agent_id: 7 });
+      expect(await run(...commit)).toMatchObject({ idempotentReplay: true });
+      expect(writes.map((w) => w.path.split("/").at(-1))).toEqual(["createAgent", "updateAgent"]);
+      expect(writes.map((w) => w.body.backupType)).toEqual(["DRAFT", "DRAFT"]);
+      expect(writes[1].body.meta).toMatchObject({ chatFlowGraph: graph });
+    } finally {
+      if (iterator) Object.defineProperty(process.stdin, Symbol.asyncIterator, iterator);
+      else Reflect.deleteProperty(process.stdin, Symbol.asyncIterator);
+      if (originalState === undefined) delete process.env.CXCLAW_STATE_DIR;
+      else process.env.CXCLAW_STATE_DIR = originalState;
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test("rejects invalid or missing version arguments without a graph request", async () => {
