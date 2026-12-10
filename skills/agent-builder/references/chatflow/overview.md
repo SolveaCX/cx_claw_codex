@@ -38,7 +38,7 @@
 - outputs：`/workspace/outputs/agent-builder/chatflow/`，只放用户明确需要下载或留档的文件
 - 需要用户确认后继续执行的配置、source、graph 必须写 state，不写 tmp
 
-继续已有 CHAT_FLOW 时，先 `inspect` 拉当前完整 graph，并将它作为本次维护的工作文件。
+继续已有 CHAT_FLOW 时，先 `inspect` 拉当前完整 graph，返回 `selection_required` 时选择草稿、已发布图或指定版本，将选定的完整图作为本次维护的工作文件。
 
 ## 固定原则
 
@@ -51,7 +51,7 @@
 - 新建、发布前必须让用户确认；增量修改默认保存草稿，不发布。
 - 工具状态确定后必然发送的固定回复优先查模板并使用 `REPLY(TEMPLATE)`；若固定话术是某个上下文判断节点
   的 PE/输出约束，则逐字保留在该节点实际使用的文本字段，不能仅因它是固定话术就强制改成 REPLY。
-  需要用户选择并分支时用 `QUESTION(USER_REPLY)`。
+
 - CHAT_FLOW 不感知 `metadata` 路径；禁止在任何节点 prompt、selector、条件、工具入参或代码输入里写 `metadata.xxx`。变量系统字段通过 ai-fields 暴露，使用 `SYSTEM` selector 或相应节点的 ai-field 绑定；支持变量模板的节点可直接引用已连通上游 selector。
-- AGENT / `REPLY(PROMPT)` 通过 `ai_field_ids` 读取变量系统字段；需要稳定使用上游输出时，先用 `VARIABLE_PROCESS` 赋值到 SYSTEM 字段。`REPLY(DYNAMIC_TEMPLATE)` 与 LLM 模板按各自节点文档使用 `[[var:...]]`。
+- AGENT 使用 `context_variables` 引用上游输出；`REPLY(PROMPT)` 通过 `ai_field_ids` 读取变量系统字段。`REPLY(DYNAMIC_TEMPLATE)` 与 LLM 模板按各自节点文档使用 `[[var:...]]`。
 - 图中不能有环；多轮追问交给节点 `maxRounds`，不要在图层回连上游节点。

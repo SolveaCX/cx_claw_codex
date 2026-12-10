@@ -17,7 +17,7 @@ IF_ELSE 的第一步是确定判断对象，不是先写 case 名称：
 | 变量系统字段 | `{"system": {"category": "Order", "path": [3248, 3249]}}` | `["SYSTEM", "Order", 3248, 3249]` | 完整 selector 只能是 3 段或 4 段；第三/第四段是字段 id |
 | CODE 输出 | `{"code": "normalize_items", "field": "item_count"}` | `["CODE", "<code_node_id>", "item_count"]` | 运行时从 `exec_result[fieldName]` 读取；field 必须是 CODE `outputs[].fieldName` |
 | LLM 输出 | 用完整 selector | `["LLM", "<llm_node_id>", "text"]` 或 `["LLM", "<llm_node_id>", "structured_output", "..."]` | text 固定三段；structured_output 可继续下钻 |
-| AGENT 输出 | 无推荐简写；用完整 selector | `["AGENT", "<agent_node_id>", "param_name"]` | param 必须来自已连通 nextStep 的 `params[].name` |
+| AGENT 输出 | `{"agent":"collect_order","param":"order_no"}` | `["AGENT", "<agent_node_id>", "param_name"]` | param 必须来自已连通 nextStep 的 `params[].name` |
 
 常见错误是把工具 actionStatus 当作普通字段写 `{"tool":"x","field":"status"}`，或把返回体字段当成 actionStatus。除非 `responseParam` 真实存在 `status` 字段，否则不能写 `status`。
 

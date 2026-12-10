@@ -168,7 +168,12 @@ function normalizeReplies(value: unknown, branches: Map<string, string>, key: st
     return { id, name: cleanTitle(name) };
   });
 }
-function normalizeIntents(value: unknown, branches: Map<string, string>, key: string) {
+function normalizeIntents(
+  value: unknown,
+  branches: Map<string, string>,
+  key: string,
+  preserveName: boolean,
+) {
   return array(value ?? [], `${key}.intents must be an array`).map((raw, index) => {
     const [id, name] = itemIdName(raw, `intent_${index}`);
     const entry: JsonObject =
@@ -180,7 +185,7 @@ function normalizeIntents(value: unknown, branches: Map<string, string>, key: st
     branchLookup(branches, key, name, id);
     return {
       id,
-      name: cleanTitle(name),
+      name: preserveName ? name : cleanTitle(name),
       desc: entry.desc ?? "",
       intentId: entry.intentId ?? null,
       examples: entry.examples ?? [],
@@ -462,7 +467,7 @@ function compileNode(
       ).map((id) => ["SYSTEM", "Custom", id]);
     else
       contextVariables = array(contextVariables, "context_variables must be an array").map(
-        canonicalContextVariable,
+        (value) => (isShortcut(value) ? value : canonicalContextVariable(value)),
       );
     for (const block of blocks) {
       const selector = blockSelector(block);
@@ -769,7 +774,12 @@ function compileNode(
         useChatHistory: Boolean(sourceGet(source, "use_chat_history", "useChatHistory") ?? true),
         historyRoundLimit: sourceGet(source, "history_round_limit", "historyRoundLimit") ?? null,
         prompt: source.prompt ?? null,
-        intents: normalizeIntents(source.intents, branches, key),
+        intents: normalizeIntents(
+          source.intents,
+          branches,
+          key,
+          Boolean(source.classifier_contract_id),
+        ),
       },
       at,
     );
@@ -1014,6 +1024,13 @@ function normalizeSelector(
     }
     return ["LLM", llm.id, ...(path as unknown[])];
   }
+  if (typeof selector.agent === "string") {
+    return [
+      "AGENT",
+      node(selector.agent).id,
+      nonEmptyString(selector.param ?? selector.field, "AGENT selector requires param"),
+    ];
+  }
   if (typeof selector.code === "string") {
     const field = selector.field ?? selector.field_name ?? selector.output;
     if (typeof field !== "string" || !field)
@@ -1059,6 +1076,7 @@ function isShortcut(value: unknown) {
         typeof (value as JsonObject).node === "string" ||
         typeof (value as JsonObject).llm === "string" ||
         typeof (value as JsonObject).code === "string" ||
+        typeof (value as JsonObject).agent === "string" ||
         typeof (value as JsonObject).extract === "string" ||
         (value as JsonObject).system !== undefined),
   );
@@ -1169,7 +1187,39 @@ export function compileChatflowSource(value: unknown) {
     byKey.set("$start", start);
     rawEdges.unshift({ from: "$start", to: source.entry });
   }
-  for (const item of nodes) resolveSelectors(item, byKey, aliases, keyById.get(String(item.id)));
+  for (const item of nodes) {
+    resolveSelectors(item, byKey, aliases, keyById.get(String(item.id)));
+    const data = ((item.data as JsonObject).config as JsonObject)?.agentData as
+      JsonObject | undefined;
+    if (!data) continue;
+    const bind = (value: unknown) => {
+      const selector = canonicalContextVariable(value);
+      const key = String(selector[1]);
+      if (["CODE", "AGENT"].includes(String(selector[0])) && !keyById.has(key) && byKey.has(key))
+        return [selector[0], byKey.get(key)!.id, ...selector.slice(2)];
+      return selector;
+    };
+    const bindings = (data.contextVariables as unknown[]).map(bind);
+    data.contextVariables = [
+      ...new Map(bindings.map((value) => [JSON.stringify(value), value])).values(),
+    ];
+    let prompt = String(data.displayPrompt);
+    for (const block of libraryBlocks(prompt)) {
+      if (block.type !== "contextVariable") continue;
+      const selector = blockSelector(block)!;
+      const resolved = bind(selector);
+      if (JSON.stringify(resolved) !== JSON.stringify(selector)) {
+        prompt = prompt.replace(
+          block.raw,
+          block.raw.replace(
+            /(\sselector=\s*"?)([^"\s]+)/,
+            (_, prefix) => prefix + encodeURIComponent(JSON.stringify(resolved)),
+          ),
+        );
+      }
+    }
+    data.displayPrompt = prompt;
+  }
   const ensureSpecial = (key: string) => {
     if (SPECIAL_KEYS.has(key) && !byKey.has(key)) {
       const item = specialNode(key, nodes.length);

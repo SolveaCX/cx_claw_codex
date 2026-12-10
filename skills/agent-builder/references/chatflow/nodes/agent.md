@@ -304,7 +304,7 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" api list-agent-ai-fields --pretty
 - `knowledgeKeywordSelector` 必须引用真实存在且位于 AGENT 上游路径的变量/节点输出；模型根据关键词来源自动选择 selector 类型。
 - `knowledgeKeywordIds` 与 `knowledgeKeywordSelector` 默认互斥；后端合并语义未明确时不要同时配置。
 - 完整 graph 中 `prompt` 和 `displayPrompt` 都必须非空；source 阶段只写一个 `prompt`，由 builder 派生完整 graph 的两个字段。
-- 需要上游节点输出稳定进入 prompt 时，先用 VARIABLE_PROCESS 赋值到 SYSTEM 变量系统字段，再在 `ai_field_ids` 引用该字段。
+- 需要使用上游输出时，在 `context_variables` 绑定对应 selector，并按需要在提示词中引用。
 - 后端会把 `ai_field_ids` 对应字段作为额外系统上下文注入；上游节点结果也可能作为历史节点结果注入，但不要把它当成稳定 prompt 变量。
 - `transferToHumans` 必须为空数组。新建或迁移流程使用 handoff `next_steps` 并连接独立
   `TRANSFER_TO_HUMAN` 节点；已有 `transferHuman` LibraryBlock 和 AGENT 转人工插件绑定继续兼容。
@@ -336,3 +336,5 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" api list-agent-ai-fields --pretty
 - 已确认需要由 AGENT 选择多个职责交接分支，却没有配置 `next_steps`。
 - `next_steps` 用字符串简写，导致没有 `prompt`，前端发布校验会失败。
 - 下游引用了未定义的 `next_steps[].params[].name`。
+
+在 source 的 `context_variables` 中，使用 `{"code":"dedup","field":"count"}` 引用上游 CODE 声明的输出；使用 `{"agent":"collect_order","param":"order_no"}` 引用上游 AGENT 分支参数。编译时按 source key 绑定真实节点 ID。

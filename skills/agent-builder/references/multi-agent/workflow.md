@@ -18,18 +18,18 @@ MULTI_AGENT 是 legacy 形态，不支持新建，因为路由和工具动作分
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent get --id <agent_id> --pretty
 ```
 
-2. 将完整对象保存到：
+2. 选用当前任务的持久目录 `$task`，将完整对象保存到：
 
 ```text
-/workspace/state/agent-builder/multi-agent/read_<agent_id>_raw.json
+"$task/source.json"
 ```
 
 3. 按 `graph-spec.md` 读取旧图字段。如果 graph 很大或 `displayPrompt` 含大量 HTML，必须先跑 analyzer：
 
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder migration inspect \
-  --input /workspace/state/agent-builder/multi-agent/read_<agent_id>_raw.json \
-  --out-dir /workspace/state/agent-builder/multi-agent \
+  --input "$task/source.json" \
+  --out-dir "$task" \
   --pretty
 ```
 
@@ -52,36 +52,4 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder migration inspect \
 
 ## 迁移到 CHAT_FLOW
 
-本节只负责分流和执行顺序；迁移保真规则以 `migration/principles.md` 为准，具体步骤以
-`migration/small.md` 或 `migration/large.md` 为准。
-
-1. 先读 `graph-spec.md` 和 `migration/principles.md`，确认旧图证据、coverage 和 PE 改写要求。
-2. 按大小选择：
-   - 短小图：`migration/small.md`
-   - 长图、HTML 噪音多、工具/action 多、用户要求先拆解：`migration/large.md`
-3. 迁移前必须先理解旧结构，不直接把完整 raw JSON 交给模型生成 CHAT_FLOW。
-4. small 模式按 `migration/small.md` 确认；large 模式只集中确认 blocking `open_questions` 和最终合并后的
-   全局 SOP → 节点类别 Mermaid。映射确认后才进入目标 source。
-5. 生成目标 source 时，切到 `../chatflow/graph-spec.md`、`../chatflow/node-selection.md` 和对应 `../chatflow/nodes/*.md`。
-6. compile / validate / deploy 只使用 `../chatflow/workflow.md` 里的 CHAT_FLOW CLI。
-
-迁移过程按 `migration/principles.md` 的“对话展示合同”输出。large 模式的 worker 只写 state，不与用户交互；
-协调器合并并去重问题后才发起确认。state 文件路径只能作为复现依据放在末尾；除非用户明确要求下载或留档，
-不把 Mermaid / plan / report 复制到 outputs。
-
-## 状态文件
-
-| 文件 | 用途 |
-|------|------|
-| `/workspace/state/agent-builder/multi-agent/read_<id>_raw.json` | 读取/解释旧 agent 原始对象 |
-| `/workspace/state/agent-builder/multi-agent/update_<id>_payload.json` | 更新已有 MULTI_AGENT 的完整 payload |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/index.ai.json` | analyzer 裁剪后的 AI 输入 |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/overview.mmd` | 旧图 Mermaid 总览 |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/sop_mapping.mmd` | 经确认的 SOP → 节点映射 Mermaid |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/chunks.json` | 旧图 chunk 清单 |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/progress.json` | batch 检查点和可恢复进度 |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/batches/worker_manifest.json` | 当前并发 wave 的 worker 输入/输出清单 |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/batches/<batch>.context.json` | 单个 worker 的只读有界输入 |
-| `/workspace/state/agent-builder/multi-agent/migrate_<id>_<name>/batches/<batch>.plan.json` | 单个 worker 的隔离输出；不含 Mermaid |
-
-迁移生成 CHAT_FLOW source / graph 后，目标文件放 `/workspace/state/agent-builder/chatflow/`，不放回 `multi-agent/`。
+先读[迁移原则](migration/principles.md)。源图可在一个上下文内审阅时按[小图迁移](migration/small.md)，需要分批或分片时按[大图迁移](migration/large.md)。

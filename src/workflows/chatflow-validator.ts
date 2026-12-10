@@ -84,9 +84,7 @@ export function validateToolParameters(graph: unknown, plugins: JsonObject[]): s
       const binding = bindings.find(
         (item) => String(item.name ?? "") === String(definition.name ?? ""),
       );
-      const source = String(definition.source ?? "").toUpperCase();
-      if (source === "CUSTOMIZE" && definition.value !== undefined && definition.value !== null)
-        return;
+      // The editor validates required canvas bindings even for fixed tool defaults.
       if (!binding || !configuredParam(binding)) {
         errors.push(`TOOL '${title(node)}' required tool param '${path}' is not configured`);
         return;
@@ -299,6 +297,14 @@ export function validateChatflowGraph(graph: unknown): GraphValidation {
       handles = new Set(
         (runtimeOutgoing.get(id) ?? []).map((edge) => String(edge.sourceHandle ?? "SOURCE")),
       );
+    const knowledge = record(
+      cfg.agentData ?? cfg.knowledgeReply ?? cfg.ragReply,
+    )?.knowledgeDirectoryIds;
+    if (
+      knowledge != null &&
+      (!Array.isArray(knowledge) || !knowledge.every((v) => Number.isSafeInteger(v)))
+    )
+      errors.push(`${cat} '${nodeTitle}' knowledgeDirectoryIds must be an integer id array`);
     if (cat !== "START") {
       if (!nodeTitle.trim()) errors.push(`Node '${id}' (${cat}) has empty title`);
       else if (seenTitles.has(nodeTitle)) errors.push(`Duplicate node title: '${nodeTitle}'`);
@@ -375,6 +381,18 @@ export function validateChatflowGraph(graph: unknown): GraphValidation {
       const stepIds = new Set(
         steps.map((step) => String(record(step)?.id ?? "").trim()).filter(Boolean),
       );
+      const titles = new Set<string>();
+      for (const step of steps) {
+        const r = record(step),
+          name = String(r?.title ?? "")
+            .trim()
+            .toLowerCase();
+        if (!name || titles.has(name))
+          errors.push(`AGENT '${nodeTitle}' missing or duplicate nextStep title '${name}'`);
+        titles.add(name);
+        if (!String(r?.prompt ?? "").trim())
+          errors.push(`AGENT '${nodeTitle}' nextStep '${name}' missing prompt`);
+      }
       if (steps.length) requireHandles(steps.map((step) => String(record(step)?.id ?? "")));
       else if (!handles.has("SOURCE"))
         warnings.push(
@@ -435,8 +453,20 @@ export function validateChatflowGraph(graph: unknown): GraphValidation {
         const sourceId = String(selector[1] ?? "");
         if (!nodeById.has(sourceId))
           errors.push(`${title(node)} ${path} references missing ${kind} node '${sourceId}'`);
-        else if (sourceId === String(node.id))
-          errors.push(`${title(node)} ${path} references itself`);
+        else if (kind === "CODE") {
+          const producer = nodeById.get(sourceId)!,
+            outputs = record(record(record(producer.data)?.config)?.code)?.outputs;
+          if (
+            category(producer) !== "CODE" ||
+            (selector.length > 2 &&
+              (!Array.isArray(outputs) ||
+                !outputs.some((o) => record(o)?.fieldName === selector[2])))
+          )
+            errors.push(
+              `${title(node)} ${path} references unknown CODE output '${selector[2]}' on ${sourceId}`,
+            );
+        }
+        if (sourceId === String(node.id)) errors.push(`${title(node)} ${path} references itself`);
       }
       if (
         kind === "TOOL" &&

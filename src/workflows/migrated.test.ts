@@ -151,7 +151,7 @@ describe("TypeScript workflow migrations", () => {
     expect(validateGraph(graph).errors).toContain("HUMAN_REVIEW 'review' missing MESSAGE edge");
   });
 
-  test("accepts fixed CUSTOMIZE tool parameters supplied by the plugin", () => {
+  test("requires fixed CUSTOMIZE business parameters on the canvas as the editor does", () => {
     const graph: any = {
       nodes: [
         {
@@ -182,10 +182,10 @@ describe("TypeScript workflow migrations", () => {
                 value: "configured-client-id",
               },
               {
-                name: "client_secret",
+                name: "market",
                 required: true,
                 source: "CUSTOMIZE",
-                value: "configured-client-secret",
+                value: "US",
               },
               { name: "order_ids", required: true, source: "LLM" },
             ],
@@ -193,7 +193,14 @@ describe("TypeScript workflow migrations", () => {
         },
       },
     };
-    expect(validateToolParameters(graph, [plugin])).toEqual([]);
+    expect(validateToolParameters(graph, [plugin])).toEqual([
+      "TOOL 'Amazon_tracking' required tool param 'client_id' is not configured",
+      "TOOL 'Amazon_tracking' required tool param 'market' is not configured",
+    ]);
+    graph.nodes[0].data.config.tool.inputParams.push(
+      { name: "client_id", text: "configured-client-id" },
+      { name: "market", text: "US" },
+    );
 
     graph.nodes[0].data.config.inputParams = graph.nodes[0].data.config.tool.inputParams;
     delete graph.nodes[0].data.config.tool.inputParams;
