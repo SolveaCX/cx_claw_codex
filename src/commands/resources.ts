@@ -1,6 +1,7 @@
 import type { Session } from "../types.js";
 import { runApi } from "../business.js";
 import { runAnalyticsAction } from "./analytics.js";
+import { runInsightsAction } from "./insights.js";
 import { runReportAction } from "./report.js";
 
 import { ticketCommands } from "./ticket.js";
@@ -329,6 +330,39 @@ export const resources = {
       "--receipt <receipt> [--bot-id <bot-id>]",
     ),
   },
+  insights: {
+    "validate-batch": directAction(
+      "Validate assigned role output and object coverage",
+      "--data-file <path>",
+    ),
+    snapshot: directAction(
+      "Collect tenant health metrics",
+      "--dir <directory> --start-date <date> --end-exclusive <date> [--project-id <id>] [--dimension <all|agents|intents|channels>] [--channel <channel>]",
+    ),
+    targets: directAction(
+      "Select strategy targets and representative agents",
+      "--dir <directory> [--intent-id <id>]",
+    ),
+    agents: directAction("Inspect active agents for classification", "--dir <directory>"),
+    routes: directAction("Inspect the ordered effective routing catalog", "--dir <directory>"),
+    reasons: directAction(
+      "Inspect sampled reasons for a representative",
+      "--dir <directory> --agent-id <id>",
+    ),
+    schema: directAction("Describe the health diagnosis format"),
+    export: directAction(
+      "Validate and export the structured diagnosis and HTML",
+      "--dir <directory> [--request-file <path>]",
+    ),
+    evidence: directAction(
+      "Collect handoff evidence",
+      "--dir <directory> --agent-id <id> [--category <category> --reason <reason>]",
+    ),
+    render: directAction(
+      "Validate findings and render a tenant health report",
+      "--dir <directory> --output <file.html> [--request-file <path>]",
+    ),
+  },
   analytics: {
     tickets: directAction(
       "Query Agent ticket metrics",
@@ -584,6 +618,7 @@ export async function runResourceCommand(
     console.log(JSON.stringify(result, null, 2));
     return;
   }
+  if (resource === "insights") return runInsightsAction(session, action, args);
   if (resource === "analytics") return runAnalyticsAction(session, action, args);
   if (resource === "report") return runReportAction(session, action, args);
   if (!definition.command) throw new Error(`${resource} ${action} has no implementation`);

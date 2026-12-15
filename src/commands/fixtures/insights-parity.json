@@ -1,0 +1,140 @@
+{
+  "source": "4105a1bf",
+  "tables": [
+    [
+      ["名称", "工单量", "工单占比", "消息量", "消息占比", "回复率", "解决率"],
+      ["EMAIL", "12", "100.00%", "60", "100.00%", "3.33%", "25.00%"]
+    ],
+    [
+      ["名称", "工单量", "工单占比", "消息量", "消息占比", "回复率", "解决率"],
+      ["<intent>", "12", "100.00%", "60", "100.00%", "3.33%", "25.00%"]
+    ],
+    [
+      ["名称", "工单量", "工单占比", "消息量", "消息占比", "回复率", "解决率"],
+      ["订单问题（代表agent：订单助手）", "12", "100.00%", "60", "100.00%", "3.33%", "25.00%"]
+    ],
+    [
+      ["意图/渠道", "工单量", "工单占比", "消息量", "回复率", "策略分析", "建议"],
+      ["<intent>", "12", "100.00%", "60", "3.33%", "无适用策略", "补充订单策略"],
+      ["EMAIL", "12", "100.00%", "60", "3.33%", "无适用策略", "补充订单策略"]
+    ],
+    [
+      ["名称", "工单量", "工单占比", "消息量", "消息占比", "回复率", "解决率"],
+      ["订单助手", "12", "100.00%", "60", "100.00%", "3.33%", "25.00%"]
+    ],
+    [
+      ["转人工原因分类", "原名称", "原因详情", "转人工率", "Chatflow图分析", "工单样本", "建议"],
+      ["流程转人工", "出口", "", "45.00%", "当前发布图未找到对应出口", "s2", "完善订单查询"]
+    ],
+    [
+      [
+        "优先级",
+        "智能体／业务场景",
+        "详情",
+        "接下来采取的行动",
+        "当前→目标回复率",
+        "整体回复率提升"
+      ],
+      ["P0", "订单助手", "出口", "完善订单查询", "3.33% → 40%", "36.67%"],
+      ["P1", "<intent>", "<intent>", "补充订单策略", "3.33% → 40%", "36.67%"],
+      ["P1", "EMAIL", "EMAIL", "补充订单策略", "3.33% → 40%", "与意图范围可能重叠，不另计"]
+    ]
+  ],
+  "recovery": {
+    "first": ["complete", "failed", "complete"],
+    "retry": ["middle"],
+    "final": ["complete", "complete", "complete"]
+  },
+  "targets": {
+    "intents": {
+      "2": {
+        "section": "NO_REPLY",
+        "ticketShare": 1.0,
+        "upliftPoints": 36.666666666666664,
+        "routeIds": [],
+        "hasUnconditionalMatch": false
+      }
+    },
+    "channels": {
+      "EMAIL": {
+        "section": "NO_REPLY",
+        "ticketShare": 1.0,
+        "upliftPoints": 36.666666666666664,
+        "routeIds": [],
+        "hasUnconditionalMatch": false
+      }
+    }
+  },
+  "reasonAgents": ["7"],
+  "diagnosis": {
+    "findings": [
+      {
+        "id": "intent:2",
+        "section": "NO_REPLY",
+        "reason": "无适用策略",
+        "intentId": "2",
+        "channel": null,
+        "suggestion": "补充订单策略",
+        "agentId": null,
+        "handoffAnalysis": [],
+        "evidenceIds": ["intent:2"]
+      },
+      {
+        "id": "channel:EMAIL",
+        "section": "NO_REPLY",
+        "reason": "无适用策略",
+        "intentId": null,
+        "channel": "EMAIL",
+        "suggestion": "补充订单策略",
+        "agentId": null,
+        "handoffAnalysis": [],
+        "evidenceIds": ["channel:EMAIL"]
+      },
+      {
+        "id": "rep",
+        "section": "LOW_REPLY_AGENT",
+        "reason": "转人工",
+        "intentId": null,
+        "channel": null,
+        "suggestion": null,
+        "agentId": "7",
+        "handoffAnalysis": [
+          {
+            "reasonKey": "出口",
+            "displayReason": null,
+            "graphAnalysis": "当前发布图未找到对应出口",
+            "analysis": "人工核对订单",
+            "suggestion": "完善订单查询",
+            "category": "TRANSFER_TO_HUMAN_BY_CHATFLOW",
+            "count": 10,
+            "share": 45.0,
+            "parentNode": null,
+            "parentNodeId": null,
+            "nodeId": null,
+            "sampleChatIds": ["s2"]
+          }
+        ],
+        "evidenceIds": ["agent:7"]
+      }
+    ],
+    "improvements": [
+      {
+        "priority": "P0",
+        "findingIds": ["rep"],
+        "kind": "HANDLE_HANDOFF_REASON",
+        "opportunityId": "agent:7",
+        "action": "完善订单查询",
+        "evidenceIds": ["agent:7"]
+      },
+      {
+        "priority": "P1",
+        "findingIds": ["intent:2", "channel:EMAIL"],
+        "kind": "CONFIGURE_STRATEGY",
+        "opportunityId": "intent:2",
+        "action": "补充订单策略",
+        "evidenceIds": ["intent:2"]
+      }
+    ],
+    "limitations": []
+  }
+}

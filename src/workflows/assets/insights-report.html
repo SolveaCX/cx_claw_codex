@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>租户 @@tenant@@ 健康度提升报告</title>
+<style>body{margin:0;background:#f4f6fa;color:#243044;font:15px/1.7 system-ui,sans-serif}main{max-width:1120px;margin:32px auto;padding:32px;background:white;border-radius:14px}h1{font-size:28px}h2{margin-top:36px;border-bottom:2px solid #dce5f2;padding-bottom:8px}h3{font-size:18px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:10px;border-bottom:1px solid #e3e8ef}th{background:#f0f4fa}td{white-space:pre-line}article{border:1px solid #dce5f2;border-radius:10px;padding:18px;margin:16px 0}p,li{overflow-wrap:anywhere;white-space:pre-line}.muted,small{color:#617084}.table-wrap{overflow:auto}.low-reply td:nth-child(6){color:#b42318;font-weight:600}.opportunity-table th{background:#193e92;color:white}.opportunity-table td:first-child{font-weight:600}</style></head><body><main>
+<button type="button" id="download-report" hidden style="float:right;padding:8px 16px;cursor:pointer">下载报告</button>
+<h1>租户 @@tenant@@ 健康度提升报告</h1><p class="muted">统计周期：@@period@@；健康分：@@score@@。</p>
+<section><h2>一、现状分析</h2><p>整体工单@@tickets@@张，消息@@messages@@条，AI回复@@replies@@条，消息回复率@@rate@@。</p><h3>1.1 渠道情况</h3>@@channels@@<h3>1.2 意图情况</h3>@@intents@@<h3>1.3 智能体情况</h3>@@groups@@</section>
+<section><h2>二、原因分析</h2><h3>2.1 无策略与零回复分析</h3>@@zero@@<h3>2.2 低回复意图/渠道</h3>@@low@@<h3>2.3 Agent深度分析</h3>@@articles@@</section>
+<section><h2>三、总结行动与收益</h2><div class="opportunity-table">@@actions@@</div></section>
+</main><script>
+const button = document.getElementById('download-report');
+button.hidden = false;
+button.addEventListener('click', () => {
+  const blob = new Blob(['<!doctype html>\n', document.documentElement.outerHTML], {type: 'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = document.title.replace(/[\/:*?"<>|]/g, '_') + '.html';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+</script></body></html>

@@ -1,6 +1,5 @@
 {
   "lockfileVersion": 1,
-  "configVersion": 1,
   "workspaces": {
     "": {
       "name": "cxclaw",
@@ -24,6 +23,7 @@
         "proper-lockfile": "^4.1.2",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
+        "zod": "4.4.3",
       },
       "devDependencies": {
         "@tailwindcss/vite": "^4.1.17",

@@ -34,6 +34,7 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" api <legacy-command> --pretty
 | 正式交付流程、交付回归 | 当前不再提供独立 `delivery` Skill；按具体需求使用 `poc`、`kb-builder` 和 `agent-tester` |
 | 知识库内容、目录、QA、隔离关键词、回复模板库 | `kb-builder` |
 | badcase、异常回复、失败节点，或按 ChatId / External ID 定位会话 | `shulex-support`（优先级高于所有数据分析入口，进入 Agent 会话诊断场景） |
+| 租户健康度诊断、低回复原因和即时健康报告 | `insights` |
 | Agent 运营数据、指标、趋势、原始会话列表下钻（不要求解释异常根因） | `agent-analytics` |
 | 客服工单列表、详情、消息和标签查询 | `ticket-helper` |
 | 客服工单指标、趋势和分析报告 | `ticket-analytics` |
