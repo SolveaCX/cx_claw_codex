@@ -22,7 +22,7 @@ legacy MULTI_AGENT 只作为存量形态维护。用户没有明确指定旧 mul
 - 已有 MULTI_AGENT 可读取、解释、必要兼容更新、迁移。
 - 旧图证据读取优先级：结构化 action/tool/plugin > `agentEdges` > `prompt` > `displayPrompt`。
 - `displayPrompt` 默认是前端展示噪音和人工审计来源，不作为迁移后的模型输入。
-- 迁移允许 PE 改写、节点合并和拆分；节点数可增可减，但必须由可执行合同决定，并输出 coverage 和 changed_items。
+- 迁移允许 提示词改写、节点合并和拆分；节点数可增可减，但必须由可执行合同决定，并输出 coverage 和 changed_items。
 
 ## 文档职责
 
@@ -32,10 +32,10 @@ legacy MULTI_AGENT 只作为存量形态维护。用户没有明确指定旧 mul
 | `workflow.md` | 查看、解释、更新、迁移的操作步骤 |
 | `graph-spec.md` | legacy JSON 字段、前端噪音清洗、证据优先级 |
 | `update.md` | 仅更新已有 MULTI_AGENT 的完整对象更新规则 |
-| `migration/principles.md` | 迁移保真、coverage、合并、PE 改写规则 |
+| `migration/principles.md` | 迁移保真、coverage、合并、提示词改写规则 |
 | `migration/small.md` | 短小 legacy 图直接迁移流程 |
 | `migration/large.md` | 长图 analyzer + 并发 batch；只确认合并问题和最终全局图 |
-| `graph-structure.md` / `orchestration.md` / `migrate-to-chatflow.md` | 历史兼容跳转页；不要作为主流程读取 |
+| `graph-structure.md` / `orchestration.md` | 历史兼容跳转页；不要作为主流程读取 |
 
 ## 触发信号
 

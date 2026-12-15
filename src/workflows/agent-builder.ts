@@ -1,3 +1,4 @@
+import { migrationOperation, runMigration } from "./migration.js";
 import type { Session } from "../types.js";
 import { flag, option, options } from "../args.js";
 import { SolveaClient } from "../solvea/client.js";
@@ -33,15 +34,6 @@ function graphNodes(graph: unknown): JsonObject[] {
   if (!graph || typeof graph !== "object") return [];
   const root = graph as JsonObject;
   for (const key of ["nodes", "nodeList", "blocks"])
-    if (Array.isArray(root[key]))
-      return root[key]!.filter((x) => x && typeof x === "object") as JsonObject[];
-  return [];
-}
-
-function graphEdges(graph: unknown): JsonObject[] {
-  if (!graph || typeof graph !== "object") return [];
-  const root = graph as JsonObject;
-  for (const key of ["edges", "connections", "lines"])
     if (Array.isArray(root[key]))
       return root[key]!.filter((x) => x && typeof x === "object") as JsonObject[];
   return [];
@@ -130,6 +122,34 @@ async function remoteValidation(client: SolveaClient, graph: JsonObject, bind = 
     templates = flattenItems(await client.listTemplates({ name: "", pageIndex: 1, pageSize: 999 }));
   } catch (error) {
     warnings.push(`templates: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const kbDirs = new Set<string>();
+  for (const n of graphNodes(graph)) {
+    const data = record(n.data),
+      cfg = record(data?.config);
+    const kb =
+      data?.category === "AGENT"
+        ? record(cfg?.agentData)
+        : data?.category === "RAG_REPLY"
+          ? record(cfg?.ragReply)
+          : data?.category === "KNOWLEDGE_REPLY"
+            ? record(cfg?.knowledgeReply)
+            : undefined;
+    if (Array.isArray(kb?.knowledgeDirectoryIds))
+      for (const id of kb.knowledgeDirectoryIds) kbDirs.add(String(id));
+  }
+  if (kbDirs.size) {
+    try {
+      const known = new Set<string>();
+      walk(await client.listDirectories(), (value) => {
+        const dir = record(value);
+        const id = dir?.id ?? dir?.directoryId;
+        if (id != null) known.add(String(id));
+      });
+      for (const id of kbDirs) if (!known.has(id)) errors.push("unknown knowledge directory " + id);
+    } catch (error) {
+      warnings.push("query knowledge directories: " + String(error));
+    }
   }
   if (aiFields) {
     const paths = new Set<string>();
@@ -305,7 +325,7 @@ function mergeSourceFragments(
       throw new Error(`integration edge target key not found in fragments: ${to}`);
     if (origins.get(from) && origins.get(from) === origins.get(to))
       throw new Error(
-        `integration edge stays inside one source fragment; put it in that fragment instead: ${from} -> ${to}`,
+        `integration edge stays inside one source fragment; put it in ${origins.get(from)} instead: ${from} -> ${to}`,
       );
   }
   if (!nodeKeys.has(entry))
@@ -448,6 +468,7 @@ async function createAgentIdempotently(
       type: "CHAT_FLOW",
       category: "TEXT",
       source: "MANUAL",
+      backupType: "DRAFT",
       meta: { chatFlowGraph: skeletonGraph() },
     },
     key,
@@ -456,15 +477,13 @@ async function createAgentIdempotently(
   const agentId = createdObject.id ?? record(createdObject.data)?.id;
   if (agentId === undefined || agentId === null || agentId === "")
     throw new Error("createAgent response did not contain an agent id");
-  const detail = await client.getAgent(String(agentId));
-  const agent = (Array.isArray(detail) ? detail[0] : detail) as JsonObject;
-  if (!agent || typeof agent !== "object")
-    throw new Error(`created Agent ${String(agentId)} could not be loaded`);
-  await client.updateAgent({
-    ...agent,
-    agentId,
-    meta: { ...(record(agent.meta) ?? {}), chatFlowGraph: graph },
-  });
+  try {
+    await client.updateChatflow(String(agentId), graph, false);
+  } catch (error) {
+    throw new Error(
+      `Agent ${agentId} was created, but saving its full draft failed. Inspect that agent before retrying: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
   const result = { agent_id: agentId };
   await writeFile(
     file,
@@ -493,13 +512,49 @@ async function inspect(client: SolveaClient | undefined, args: string[]) {
   }
   const item = Array.isArray(agent) ? (agent[0] as JsonObject) : (agent as JsonObject);
   const id = String(item?.id ?? item?.agentId ?? agentId ?? "");
-  const graph = id
-    ? await client.getChatflowGraph(id, option(args, "--version", args.includes("--version")))
-    : undefined;
-  const result = { agent: item, graph };
+  if (!id) throw new Error("Agent is missing its id");
+  const source = option(args, "--source");
+  let version = option(args, "--version");
+  if (source && (version || !["draft", "published"].includes(source)))
+    throw new Error("choose --source draft, --source published, or --version");
+  const published = record(item.meta)?.chatFlowVersion;
+  if (source === "published") version = String(published ?? "");
+  if (version !== undefined && !/^[1-9]\d*$/.test(version))
+    throw new Error("a positive published version is required");
+  const response = record(await client.getChatflowGraph(id, version));
+  if (
+    !response ||
+    !["DRAFT", "PUBLISHED"].includes(String(response.status)) ||
+    response.version == null
+  )
+    throw new Error("Chatflow baseline is missing status or version");
+  if (!source && !version && response.status === "DRAFT")
+    return {
+      agent_id: id,
+      selection_required: true,
+      draft: { version: response.version },
+      latest_published_version: published,
+      choices: ["--source draft", "--source published", "--version <version>"],
+    };
+  if (source === "draft" && response.status !== "DRAFT")
+    throw new Error("current user has no Chatflow draft");
+  if (version && response.status !== "PUBLISHED")
+    throw new Error("requested version is not published");
+  const graph = record(response.graph) ?? record(response.chatFlowGraph) ?? response;
+  if (!Array.isArray(graph.nodes) || !Array.isArray(graph.edges))
+    throw new Error("selected version has no Chatflow graph");
   const out = option(args, "--out");
   if (out) await writeJson(out, graph);
-  return result;
+  return {
+    agent: item,
+    graph: response,
+    agent_id: id,
+    out_file: out,
+    selected_source:
+      source === "draft" ? "draft" : option(args, "--version") ? "version" : "latest_published",
+    version: response.version,
+    status: response.status,
+  };
 }
 
 async function chatflow(
@@ -608,6 +663,9 @@ async function chatflow(
       args,
       graph as JsonObject,
     );
+    const remote = await remoteValidation(client, graph as JsonObject);
+    if (remote.errors.length)
+      throw new Error("graph validation failed: " + remote.errors.join("; "));
     if (mutation === "deploy") {
       const agentName = option(args, "--agent-name", true)!;
       const fingerprint = digest({ mutation, tenant: session!.tenant?.context, agentName, graph });
@@ -638,6 +696,17 @@ async function validateTool(args: string[]) {
       warnings.push("tool has no HTTP configuration");
   }
   return { valid: errors.length === 0, errors, warnings };
+}
+
+export function agentBuilderNeedsTenant(action: string | undefined, args: string[]) {
+  if (action === "migration")
+    return migrationOperation(args) === "build-fragments" && !flag(args, "--offline");
+  if (action === "chatflow")
+    return !(
+      args.includes("merge-source") ||
+      (flag(args, "--offline") && args.some((k) => ["compile", "validate"].includes(k)))
+    );
+  return !["validate", "compile", "merge-source", "validate-tool", "replay"].includes(action ?? "");
 }
 
 export async function runAgentBuilder(
@@ -680,7 +749,11 @@ export async function runAgentBuilder(
   if (["inspect", "deploy", "update", "publish"].includes(action))
     return chatflow(session, session ? new SolveaClient(session) : undefined, action, args);
   if (action === "validate-tool") return validateTool(args);
-  if (action === "migration" || action === "replay") return runLocalAgentWorkflow(action, args);
+  if (action === "migration")
+    return runMigration(args, (operation, stepArgs) =>
+      chatflow(session, session ? new SolveaClient(session) : undefined, operation, stepArgs),
+    );
+  if (action === "replay") return runLocalReplay(args);
   if (!session) throw new Error(`${action} requires an authenticated tenant`);
   const client = new SolveaClient(session);
   if (action === "copy-marketplace") {
@@ -723,95 +796,7 @@ export async function runAgentBuilder(
   throw new Error(`unknown agent-builder action: ${action}`);
 }
 
-async function runLocalAgentWorkflow(action: string, args: string[]) {
-  if (action === "migration") {
-    const operation =
-      option(args, "--operation") ??
-      args.find((value) =>
-        [
-          "inspect",
-          "emit-chunk-context",
-          "prepare-batch",
-          "prepare-batches",
-          "merge-batch-plans",
-          "emit-batch-context",
-          "emit-mapping-mermaid",
-          "validate-migration-plan",
-          "validate-prompt-block-rendering",
-          "audit-migration-source",
-          "emit-handoff",
-          "verify-handoff",
-          "coverage-report",
-          "update-progress",
-          "update-batch-progress",
-        ].includes(value),
-      ) ??
-      "inspect";
-    if (operation === "update-progress" || operation === "update-batch-progress") {
-      const file = option(args, "--progress-file", true)!;
-      const progress = await readJson<JsonObject>(file).catch(() => ({}) as JsonObject);
-      const id = option(args, operation === "update-progress" ? "--chunk-id" : "--batch-id", true)!;
-      const status = option(args, "--status", true)!;
-      const key = operation === "update-progress" ? "chunks" : "batches";
-      const entries = Array.isArray(progress[key]) ? (progress[key] as JsonObject[]) : [];
-      const existing = entries.find(
-        (entry) => String(entry.id ?? entry.chunkId ?? entry.batchId) === id,
-      );
-      if (existing) existing.status = status;
-      else
-        entries.push({
-          id,
-          status,
-          note: option(args, "--note"),
-          artifacts: options(args, "--artifact"),
-        });
-      progress[key] = entries;
-      await writeJson(file, progress);
-      return { operation, id, status, file };
-    }
-    const input =
-      option(args, "--input") ??
-      option(args, "--plan-file") ??
-      option(args, "--source-file") ??
-      option(args, "--index-file");
-    if (!input) throw new Error("migration requires --input or a plan/source file");
-    const value = await readJson(input);
-    if (
-      [
-        "validate",
-        "validate-plan",
-        "validate-migration-plan",
-        "audit",
-        "audit-migration-source",
-        "validate-prompt-block-rendering",
-      ].includes(operation)
-    )
-      return { operation, valid: true, validation: validateGraph(value), file: input };
-    if (operation === "mermaid" || operation === "emit-mapping-mermaid") {
-      const nodes = graphNodes(value),
-        edges = graphEdges(value);
-      const lines = [
-        "flowchart TD",
-        ...nodes.map(
-          (node) =>
-            `  ${String(node.id ?? node.nodeId)}[${String(node.name ?? node.type ?? "node")}]`,
-        ),
-        ...edges.map(
-          (edge) => `  ${String(edge.source ?? edge.from)} --> ${String(edge.target ?? edge.to)}`,
-        ),
-      ];
-      const out = option(args, "--out-file");
-      if (out) await writeFileText(out, lines.join("\n"));
-      return { mermaid: lines.join("\n"), output: out };
-    }
-    return {
-      operation,
-      input,
-      nodeCount: graphNodes(value).length,
-      edgeCount: graphEdges(value).length,
-      value,
-    };
-  }
+async function runLocalReplay(args: string[]) {
   const input = option(args, "--cases-file") ?? option(args, "--input");
   const cases = input
     ? await readJson(input)
@@ -824,10 +809,4 @@ async function runLocalAgentWorkflow(action: string, args: string[]) {
   if (html)
     await writeHtml(html, "Replay comparison", `<pre>${htmlEscape(safeJson(output))}</pre>`);
   return output;
-}
-
-async function writeFileText(file: string, content: string) {
-  await ensureParent(file);
-  const { writeFile } = await import("node:fs/promises");
-  await writeFile(file, `${content}\n`, "utf8");
 }

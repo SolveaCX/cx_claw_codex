@@ -1,5 +1,7 @@
 # Chatflow 工作流
 
+示例中的 `$task` 为本任务的可写持久目录，`$agentId` 为正在维护的智能体 ID。
+
 ## 大图的流程块实现
 
 整体流程图已经确认且单次上下文不适合实现整张大图时，按确认图中的稳定流程块分别实现 source fragment，
@@ -22,10 +24,10 @@
 
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow merge-source \
-  --fragment-file /workspace/state/agent-builder/chatflow/<task>/blocks/collect_order.json \
-  --fragment-file /workspace/state/agent-builder/chatflow/<task>/blocks/lookup_order.json \
-  --integration-file /workspace/state/agent-builder/chatflow/<task>/blocks/integration.json \
-  --out-file /workspace/state/agent-builder/chatflow/<task>_source.json \
+  --fragment-file "$task"/blocks/collect_order.json \
+  --fragment-file "$task"/blocks/lookup_order.json \
+  --integration-file "$task"/blocks/integration.json \
+  --out-file "$task"/source.json \
   --pretty
 ```
 
@@ -39,18 +41,18 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow merge-source \
 3. 在写 source 前，必须先向用户展示拟构建 Mermaid、节点职责、边条件（默认将 Y 解释为“条件满足”、N 解释为“条件不满足”，并说明是否存在用户确认语义）、等待/收集点和不确定点；结构性流程未经用户确认不得 compile 或 deploy。若当前任务已经有确认过的整体流程图，直接复用该确认，不重复增加确认轮次。
 4. 在最终选择节点前，必须读取每个候选节点对应的 `nodes/*.md` 定义，确认 role、edges、
    prompt/字段约束和常见误用；不要只凭节点名理解用途。
-5. 普通小图按 `graph-spec.md` 写 source JSON 到 `/workspace/state/agent-builder/chatflow/<task>_source.json`；
+5. 普通小图按 `graph-spec.md` 写 source JSON 到 `"$task"/source.json`；
    大图按上一节写流程块 fragment，再合并为这份 source。
 6. 再次按已选节点的 `nodes/*.md` 补齐字段和资源 id。
    AGENT 内需要模型自主决定是否执行的模板、普通工具和转人工动作使用 `nodes/agent.md` 定义的标准
    LibraryBlock；确定性动作仍使用对应独立节点，不能只写普通文字描述。
-7. 检查变量来源：CHAT_FLOW 不感知 `metadata` 路径，所有节点都禁止写 `metadata.xxx`。AGENT / `REPLY(PROMPT)` 如需稳定使用上游输出，先用 `VARIABLE_PROCESS` 桥接到变量系统字段；`REPLY(DYNAMIC_TEMPLATE)`、LLM 和 HUMAN_REVIEW 的模板可直接使用其支持的上游 selector。
+7. 检查变量来源：CHAT_FLOW 不感知 `metadata` 路径，所有节点都禁止写 `metadata.xxx`。AGENT 通过 `context_variables` 引用上游已声明的 CODE 输出或 AGENT 分支参数。`REPLY(PROMPT)` 如需稳定使用上游输出，先用 `VARIABLE_PROCESS` 桥接到变量系统字段；`REPLY(DYNAMIC_TEMPLATE)`、LLM 和 HUMAN_REVIEW 的模板可直接使用其支持的上游 selector。
 8. 编译同一份 source：
 
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow compile \
-  --source-file /workspace/state/agent-builder/chatflow/<task>_source.json \
-  --graph-file /workspace/state/agent-builder/chatflow/<task>_graph.json \
+  --source-file "$task"/source.json \
+  --graph-file "$task"/graph.json \
   --pretty
 ```
 
@@ -58,7 +60,7 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow compile \
 
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow validate \
-  --graph-file /workspace/state/agent-builder/chatflow/<task>_graph.json \
+  --graph-file "$task"/graph.json \
   --pretty
 ```
 
@@ -70,10 +72,10 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow validate \
     LibraryBlock 和 `TRANSFER_TO_HUMAN` plugin 绑定按兼容格式保留并校验。
 11. 校验通过后，对同一份 graph 执行 `deploy --phase preview`，向用户展示环境、租户、Agent 名称和图摘要。
     preview 只生成短时确认凭证，不创建 Agent。
-12. 用户确认后，对同一份 graph 执行 `deploy --phase commit --confirmation-token-stdin --idempotency-key <key>`；
+12. 已确认的迁移方案覆盖同一租户、目标名称与草稿写入范围时，复用该确认；尚无对应授权或范围变化时先确认。对同一份 graph 执行 `deploy --phase commit --confirmation-token-stdin --idempotency-key <key>`；
     确认凭证只通过 stdin 输入，不放进命令参数、文件或日志。一次创建多个 CHAT_FLOW agent 时，顺序执行；
     不要用 shell `&` 并发部署多个 agent。
-13. commit 成功后执行一次 `inspect` 回读；逐个检查 LibraryBlock 仍为标准格式。默认只保存草稿，
+13. commit 成功后执行一次 `inspect --source draft` 回读；逐个检查 LibraryBlock 仍为标准格式。默认只保存草稿，
     除非用户明确要求发布，不执行 `publish`。
 
 本地无网络或尚未准备登录态时，可在 compile 和 validate 后加 `--offline` 做结构预检。离线模式跳过远端 AI 字段、插件存在性和插件参数合同检查；上传前必须联网复核。
@@ -87,16 +89,16 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent get-chatflow --agent-id <agent_id> --v
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow inspect --agent-id <agent_id> --version <version> --context <contextId> --pretty
 ```
 
-`--version`为明确的整数版本号，返回指定版本完整图；不存在或返回版本/Agent不匹配则报错，不回退到最新图。inspect返回的Agent元信息仍为当前值。省略版本时保持原行为：优先当前用户草稿，否则最新发布图，必须核对返回的status和version。历史排查按目标轮flow_version查询，修改前重新读取当前图，不能直接把历史图作为待保存的编辑基线。
+`--version`为明确的整数版本号，返回指定版本完整图；不存在或返回版本/Agent不匹配则报错，不回退到最新图。inspect返回的Agent元信息仍为当前值。默认 inspect 发现在用的个人草稿时返回 selection_required，不写基线文件。选择草稿用 `--source draft`；选择最新发布图用 `--source published`。无草稿时默认读取发布图。历史排查按目标轮flow_version查询，修改前重新读取当前图，不能直接把历史图作为待保存的编辑基线。
 
 ## 增量修改
 
-1. 先 inspect 拉当前图，并写入本次 patch graph：
+1. 先 inspect 检查可用基线，并写入本次 patch graph：
 
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow inspect \
   --agent-id <agent_id> \
-  --out /workspace/state/agent-builder/chatflow/patch_<agent_id>_graph.json \
+  --out "$task"/patch_${agentId}_graph.json \
   --pretty
 ```
 
@@ -106,7 +108,7 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow inspect \
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow update \
   --agent-id <agent_id> \
-  --graph-file /workspace/state/agent-builder/chatflow/patch_<agent_id>_graph.json \
+  --graph-file "$task"/patch_${agentId}_graph.json \
   --phase preview \
   --pretty
 ```
@@ -118,7 +120,7 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow update \
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent-builder chatflow publish \
   --agent-id <agent_id> \
-  --graph-file /workspace/state/agent-builder/chatflow/patch_<agent_id>_graph.json \
+  --graph-file "$task"/patch_${agentId}_graph.json \
   --phase preview \
   --pretty
 ```
@@ -130,7 +132,7 @@ CHAT_FLOW 的全局提示词使用 Agent 顶层 `meta.chatFlowGlobalPrompt`。�
 保持图、节点和其他 Agent 字段不变。
 
 1. 先执行 `agent get --id <agent_id>`，从 `meta.chatFlowGlobalPrompt` 读取当前值。
-2. 把局部更新写入 `/workspace/state/agent-builder/chatflow/update_agent_<agent_id>.json`：
+2. 把局部更新写入 `"$task"/update_agent_${agentId}.json`：
 
 ```json
 {
@@ -145,7 +147,7 @@ CHAT_FLOW 的全局提示词使用 Agent 顶层 `meta.chatFlowGlobalPrompt`。�
 ```bash
 node "<PLUGIN_ROOT>/plugin-cli.mjs" agent update \
   --id <agent_id> \
-  --data-file /workspace/state/agent-builder/chatflow/update_agent_<agent_id>.json \
+  --data-file "$task"/update_agent_${agentId}.json \
   --pretty
 ```
 
@@ -165,11 +167,11 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" agent update \
 
 ## 状态和留档
 
-- 工作中的 source / graph 放 `/workspace/state/agent-builder/chatflow/`。
-- 大图的 fragment 与 integration 放 `/workspace/state/agent-builder/chatflow/<task>/blocks/`；合并后的唯一 source
-  仍放 `/workspace/state/agent-builder/chatflow/<task>_source.json`。
+- 工作中的 source / graph 放 `"$task"/`。
+- 大图的 fragment 与 integration 放 `"$task"/blocks/`；合并后的唯一 source
+  仍放 `"$task"/source.json`。
 - 文件名稳定，跨轮覆盖，便于继续。
-- 等用户确认后继续执行的配置文件也放 `/workspace/state/agent-builder/chatflow/`，不要放 `/workspace/tmp/`。
+- 等用户确认后继续执行的配置文件也放 `"$task"/`，不要放 `/workspace/tmp/`。
 - 只有用户明确要求下载或留档，才复制到 `/workspace/outputs/agent-builder/chatflow/`。
 
 ## 禁止
