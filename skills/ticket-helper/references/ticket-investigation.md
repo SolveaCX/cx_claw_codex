@@ -8,6 +8,7 @@
 
 | 用户目标 | 先查 | 何时再查/结束 |
 |---|---|---|
+| 哪个计划触达了工单、为什么发、是否重复发送 | ticket outreach-history | 按下方主动触达步骤核对计划和发送结果 |
 | 看状态、负责人、渠道 | ticket get | 详情足以回答就结束，不读完整消息 |
 | 找一批客服工单 | ticket list | 先解析名称条件，展示匹配记录及分页；用户要全量再取完 |
 | 看客户说了什么/已有回复 | ticket messages | 需要原文格式才查 message-origin/response-content；不生成回信 |
@@ -16,6 +17,14 @@
 | 查标签/字段 | ticket tags / ticket fields | 标签树与批量查询见 `<PLUGIN_ROOT>/skills/ticket-helper/references/tags.md`，无需先拉全量历史 |
 
 给用户“当前事实 + 对应记录/时间 + 未确认部分”。无法定位对象时先消歧；接口失败不当作无工单，空消息不当作无客户问题。
+
+## 按工单查主动触达
+
+直接执行 `ticket outreach-history --params-json '{"ticketNumber":"84337"}' --all --max-pages 20`，将示例号换成用户的工单号。单页可传 `limit`（1–100，默认 50）和 `before`（上一页的 `nextCursor`）。检查 `pagination.truncated`，截断时说明范围。
+
+- 列出计划当前名称、planId、runId、状态和发送时间 sentAt。计划名称缺失时保留编号，查询为空时回答“未查到关联触达记录”。
+- TEST_MATCHED 是测试命中。正式发送以 sentAt 有值为准。仅命中计划、已排除或待处理时，说明状态和可用的排除原因 exclusionReason。
+- 追问失败、渠道或重试时用 recipientId 查 `ticket admin-outreach-attempts`，追问批次时用 planId 和 runId 查 `ticket admin-outreach-run`。缺少回复关联证据时说明无法确认具体消息。
 
 ## 查看工单列表与单张详情
 

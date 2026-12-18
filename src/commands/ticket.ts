@@ -209,6 +209,32 @@ export const ticketCommands: Record<string, ReadCommand> = {
       );
     },
   },
+  "outreach-history": {
+    parameters: {
+      before: { type: "string" },
+      limit: { type: "integer", default: 50 },
+      ticketNumber: { type: "string", required: true },
+    },
+    async run(client, params) {
+      const { before, limit, ticketNumber } = params;
+
+      if (limit != null && (limit < 1 || limit > 100)) {
+        throw new Error("limit outside supported range");
+      }
+
+      return await client.pages(
+        "GET",
+        `/api_v2/tars/api/outreach/directed/tickets/${pathSegment(ticketNumber)}/history`,
+        {
+          params: { before, limit },
+          items_key: "items",
+          page_key: "before",
+          size_key: "limit",
+          cursor: true,
+        },
+      );
+    },
+  },
   notes: {
     parameters: { ticketNumber: { type: "string", required: true } },
     async run(client, params) {

@@ -151,6 +151,28 @@
   },
   {
     "domain": "ticket",
+    "action": "outreach-history",
+    "params": {
+      "before": "25",
+      "limit": 1,
+      "ticketNumber": "sample"
+    },
+    "request": {
+      "kind": "pages",
+      "method": "GET",
+      "path": "/api_v2/tars/api/outreach/directed/tickets/sample/history",
+      "params": {
+        "before": "25",
+        "limit": 1
+      },
+      "items_key": "items",
+      "page_key": "before",
+      "size_key": "limit",
+      "cursor": true
+    }
+  },
+  {
+    "domain": "ticket",
     "action": "notes",
     "params": {
       "ticketNumber": "sample"

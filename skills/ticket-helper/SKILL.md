@@ -1,6 +1,6 @@
 ---
 name: ticket-helper
-description: 查看与筛选客服工单列表、单张工单详情、消息原文、备注、人工/AI标签、标签树及批量标签、字段、客户、订单、物流、SLA、评价、附件和已有任务记录。处理时间线与问题解释，不生成或发送回信。
+description: 查看与筛选客服工单列表、单张工单详情、主动触达计划与发送记录、消息原文、备注、人工/AI标签、标签树及批量标签、字段、客户、订单、物流、SLA、评价、附件和已有任务记录。处理时间线与问题解释，不生成或发送回信。
 ---
 
 # 工单助手
@@ -18,7 +18,7 @@ description: 查看与筛选客服工单列表、单张工单详情、消息原�
 
 | 业务任务 | 参考文档 |
 |---|---|
-| 查看工单列表、单张详情、消息、备注、SLA 和评价 | `<PLUGIN_ROOT>/skills/ticket-helper/references/ticket-investigation.md` |
+| 查看工单列表、单张详情、主动触达、消息、备注、SLA 和评价 | `<PLUGIN_ROOT>/skills/ticket-helper/references/ticket-investigation.md` |
 | 查看标签、标签树、名称搜索与批量标签 | `<PLUGIN_ROOT>/skills/ticket-helper/references/tags.md` |
 | 客户、关联工单、订单和物流 | `<PLUGIN_ROOT>/skills/ticket-helper/references/customer-orders.md` |
 | 解析筛选目录中的客服、渠道、品牌和字段 | `<PLUGIN_ROOT>/skills/ticket-helper/references/classification.md` |
