@@ -27,8 +27,8 @@ const response = (data: unknown) =>
   });
 
 describe("online read contract parity", () => {
-  test("registers 113 ticket and 79 integration commands without writes", () => {
-    expect(Object.keys(ticketCommands)).toHaveLength(113);
+  test("registers 114 ticket and 79 integration commands without writes", () => {
+    expect(Object.keys(ticketCommands)).toHaveLength(114);
     expect(Object.keys(integrationCommands)).toHaveLength(79);
     for (const name of ["reply", "bind-tags", "delete", "whatsapp-test", "zendesk-auth-start"])
       expect(ticketCommands[name] ?? integrationCommands[name]).toBeUndefined();

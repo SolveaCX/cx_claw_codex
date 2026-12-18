@@ -1,6 +1,6 @@
 ---
 name: ticket-admin
-description: 查询并解释工单系统配置：自动规则、触发器、字段与表单、SLA策略、队列、满意度调查、WhatsApp模板、工具栏扩展、AI打标、成员角色、团队、排班和容量。不保存或执行修改。
+description: 查询并解释工单系统配置：自动规则、触发器、字段与表单、SLA策略、队列、主动触达计划与执行记录、满意度调查、WhatsApp模板、工具栏扩展、AI打标、成员角色、团队、排班和容量。不保存或执行修改。
 ---
 
 # 工单配置
@@ -18,7 +18,7 @@ description: 查询并解释工单系统配置：自动规则、触发器、字�
 | 某条规则为什么执行/未执行 | `<PLUGIN_ROOT>/skills/ticket-admin/references/triggers.md` | 规则配置、静态匹配与实际执行分别判断 |
 | 夜间是否计时、为什么没分给某团队、容量怎么限制 | `<PLUGIN_ROOT>/skills/ticket-admin/references/routing-sla.md` | SLA、队列、排班与容量的关联 |
 | 字段不显示、成员看不到菜单、AI 标签如何配置 | `<PLUGIN_ROOT>/skills/ticket-admin/references/workspace-settings.md` | 布局、角色权限或 AI 打标策略 |
-| 满意度为什么没发、模板是否可用、触达进度如何 | `<PLUGIN_ROOT>/skills/ticket-admin/references/outreach-satisfaction.md` | 配置/审核/已有执行状态；不触发发送 |
+| 满意度为什么没发、模板是否可用、触达进度如何、某张工单执行了哪个触达计划 | `<PLUGIN_ROOT>/skills/ticket-admin/references/outreach-satisfaction.md` | 配置/审核/已有执行状态；不触发发送 |
 
 先查最少的配置，按响应补关联项。说明“当前配置如何工作”与“历史上实际发生什么”的区别；没有事件证据不能只凭现在的规则推断历史原因。
 
