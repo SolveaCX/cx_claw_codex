@@ -22,9 +22,9 @@
 
 直接执行 `ticket outreach-history --params-json '{"ticketNumber":"84337"}' --all --max-pages 20`，将示例号换成用户的工单号。单页可传 `limit`（1–100，默认 50）和 `before`（上一页的 `nextCursor`）。检查 `pagination.truncated`，截断时说明范围。
 
-- 按时间列出计划当前名称、planId、执行版本 planVersion、runId、渠道和结果。名称缺失时保留编号。问命中原因时引用 matchEvidence，问失败时引用 failureReason。
-- 仅 testMode 为 false 且 status 为 SENT 的记录计入正式发送，按 attemptId 去重。测试、未尝试（NO_ATTEMPT）、失败、待处理和结果未知（UNKNOWN）分开说明。查询成功且为空时回答“未查到关联触达记录”。
-- 指定某条回复时按 responseId 精确匹配。缺少关联时说明无法确认，消息内容和时间仅作辅助。需要批次配置时用 planId 和 runId 查 `ticket admin-outreach-run`。
+- 列出计划当前名称、planId、runId、状态和发送时间 sentAt。计划名称缺失时保留编号，查询为空时回答“未查到关联触达记录”。
+- TEST_MATCHED 是测试命中。正式发送以 sentAt 有值为准。仅命中计划、已排除或待处理时，说明状态和可用的排除原因 exclusionReason。
+- 追问失败、渠道或重试时用 recipientId 查 `ticket admin-outreach-attempts`，追问批次时用 planId 和 runId 查 `ticket admin-outreach-run`。缺少回复关联证据时说明无法确认具体消息。
 
 ## 查看工单列表与单张详情
 

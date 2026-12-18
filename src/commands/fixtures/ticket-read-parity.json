@@ -153,7 +153,7 @@
     "domain": "ticket",
     "action": "outreach-history",
     "params": {
-      "before": "25:3",
+      "before": "25",
       "limit": 1,
       "ticketNumber": "sample"
     },
@@ -162,7 +162,7 @@
       "method": "GET",
       "path": "/api_v2/tars/api/outreach/directed/tickets/sample/history",
       "params": {
-        "before": "25:3",
+        "before": "25",
         "limit": 1
       },
       "items_key": "items",
