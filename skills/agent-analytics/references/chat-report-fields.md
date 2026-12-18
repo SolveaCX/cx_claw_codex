@@ -4,6 +4,8 @@
 
 ## 指标命令与字段对照
 
+策略使用情况：首页 `analytics strategy-top`，查看详情 `analytics strategies`，按首次命中、消息创建时间统计。筛选与百分比见 `page-reports.md`。
+
 命令入口：`node "<PLUGIN_ROOT>/plugin-cli.mjs" analytics <action>`。每次调用携带当前会话的 `--context`。
 
 日期格式为 `YYYY-MM-DD`；所有命令均可加 `--pretty` 格式化输出。

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Session } from "../types.js";
 import { isFlatAnalyticsCommand, runAnalyticsAction } from "./analytics.js";
+import { pageReports } from "./page-reports.js";
+import { runResourceCommand } from "./resources.js";
+import { readFileSync } from "node:fs";
 
 const originalFetch = globalThis.fetch;
 const originalLog = console.log;
@@ -29,6 +32,106 @@ const session: Session = {
 };
 
 describe("analytics resource commands", () => {
+  test("matches the strategy card and first-match drilldown including strategy zero", async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    const result = { totalCount: 28, rows: [{ rate: 19.07 }] };
+    globalThis.fetch = (async (input, init) => {
+      requests.push({ url: String(input), init });
+      return Response.json(result);
+    }) as typeof fetch;
+    console.log = (text) => expect(JSON.parse(text)).toEqual(result);
+    for (const action of ["strategy-top", "strategies"]) {
+      const top = action === "strategy-top";
+      await runResourceCommand(session, "analytics", action, [
+        "--start-date",
+        "2026-12-01",
+        "--end-date",
+        "2026-12-02",
+        ...(top ? [] : ["--strategy-id", "0"]),
+        "--time-type",
+        "TICKET_CREATED_AT",
+      ]);
+      const request = requests.at(-1)!;
+      expect(request.url).toEndWith(`/api_v2/as_bot/chat-report/strategies${top ? "/top" : ""}`);
+      expect(request.init?.method).toBe("POST");
+      expect(JSON.parse(String(request.init?.body))).toEqual({
+        startDate: "2026-12-01",
+        endDate: "2026-12-02",
+        timeType: "MESSAGE_CREATED_AT",
+        ...(top ? { topN: 4 } : { strategyId: 0 }),
+      });
+    }
+  });
+
+  test("refuses strategy filters on unfiltered ranking", async () => {
+    await expect(
+      runAnalyticsAction(session, "strategy-top", [
+        "--start-date",
+        "2026-12-01",
+        "--end-date",
+        "2026-12-02",
+        "--strategy-id",
+        "7",
+      ]),
+    ).rejects.toThrow("--strategy-id requires strategies");
+  });
+
+  const cases: Array<{
+    action: string;
+    method: string;
+    path: string;
+    data: Record<string, unknown>;
+    expected: Record<string, unknown>;
+    confirm: boolean;
+  }> = JSON.parse(readFileSync(new URL("./fixtures/page-reports.json", import.meta.url), "utf8"));
+  test("request fixtures cover every page action", () => {
+    expect(new Set(cases.map((item) => item.action))).toEqual(new Set(Object.keys(pageReports)));
+  });
+  for (const item of cases) {
+    test(`page request: ${item.action} ${JSON.stringify(item.data.channelList ?? item.data.type ?? "")}`, async () => {
+      const requests: Array<{ url: URL; init?: RequestInit }> = [];
+      globalThis.fetch = (async (input, init) => {
+        requests.push({ url: new URL(String(input)), init });
+        return Response.json({});
+      }) as typeof fetch;
+      console.log = () => {};
+      const args = ["--data", JSON.stringify(item.data)];
+      if (item.confirm) {
+        await expect(runResourceCommand(session, "report", item.action, args)).rejects.toThrow(
+          "--confirm-report",
+        );
+        expect(requests).toHaveLength(0);
+        args.push("--confirm-report");
+      }
+      await runResourceCommand(session, "report", item.action, args);
+      expect(requests).toHaveLength(1);
+      const { url, init } = requests[0];
+      expect(url.pathname).toBe(item.path);
+      expect(init?.method).toBe(item.method);
+      if (item.method === "GET") {
+        expect(init?.body).toBeUndefined();
+        expect(Object.fromEntries(url.searchParams)).toEqual(
+          Object.fromEntries(
+            Object.entries(item.expected).map(([key, value]) => [key, String(value)]),
+          ),
+        );
+      } else expect(JSON.parse(String(init?.body))).toEqual(item.expected);
+    });
+  }
+  test("rejects mixed channel families, conflicting dimensions and tenant overrides", async () => {
+    for (const extra of [
+      { channelList: ["whatsapp", "email"] },
+      { teamIdList: [1] },
+      { tenantId: 2 },
+    ]) {
+      await expect(
+        runResourceCommand(session, "report", "performance", [
+          "--data",
+          JSON.stringify({ ...cases[0].data, ...extra }),
+        ]),
+      ).rejects.toThrow(/Cannot mix|Filter does not match|Unsupported field/);
+    }
+  });
   test("route actions directly to formal Agent report endpoints", async () => {
     const requests: Array<{ url: string; init?: RequestInit }> = [];
     globalThis.fetch = (async (input, init) => {

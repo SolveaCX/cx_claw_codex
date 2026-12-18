@@ -5,6 +5,8 @@ description: 客服工单运营分析：指标、趋势、客服绩效、满意�
 
 # 客服工单分析
 
+消息处理表现、邮件投诉、工单满意度问卷和新增工单导出：优先读 `references/product-reports.md` 的「页面快照、投诉与工单问卷」，不要用旧绩效报表或普通满意度替代。
+
 调用 CLI 前先读取 `../cxclawctl/SKILL.md`，沿用当前会话的 `--context <contextId>`。本文命令通过 `node "<PLUGIN_ROOT>/plugin-cli.mjs"` 执行，表格中的简写补在该入口后；`--help` 无需登录。`<WORKSPACE>` 指 `CXCLAW_WORKSPACE` 指定目录，默认 `~/.cxclaw/workspace`；状态与交付目录还可分别由 `CXCLAW_STATE_DIR`、`CXCLAW_OUTPUT_DIR` 覆盖，以 CLI 返回的绝对路径为准。
 
 

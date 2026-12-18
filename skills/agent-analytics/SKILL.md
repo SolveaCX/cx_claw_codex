@@ -5,6 +5,8 @@ description: Inbox（Agent 会话记录）的查询与运营分析。Shulex 客�
 
 # Agent Analytics
 
+策略使用情况、首次命中策略排行和趋势、客服满意度专页、语音总览、VOC 分类/历史报告、AI 标签测试与每日监控优先读 `references/page-reports.md`。先区分查询与触发任务，未经明确确认不修改或导出。
+
 本 skill 用于查询和分析 Agent 运营数据。
 
 **边界规则：** 如果用户要求解释某次会话为什么异常，或提到 badcase、异常回复、失败节点、报错、卡住、答非所问，由 `shulex-support` 负责主诊断；本 skill 仍可在需要时提供整体指标、趋势或样本下钻，不单独替代根因诊断流程。
