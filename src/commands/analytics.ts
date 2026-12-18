@@ -7,6 +7,8 @@ const PATHS = {
   tickets: "tickets",
   messages: "messages",
   intents: "intents",
+  strategies: "strategies",
+  "strategy-top": "strategies/top",
   agents: "agents",
   satisfaction: "satisfaction",
   "first-response": "first-response",
@@ -26,7 +28,7 @@ export function isFlatAnalyticsCommand(value: string) {
 }
 
 function isAnalyticsAction(value: string | undefined): value is AnalyticsAction {
-  return value === "inbox-scripts" || (value !== undefined && value in PATHS);
+  return value === "inbox-scripts" || (value !== undefined && Object.hasOwn(PATHS, value));
 }
 
 async function requestBody(action: string, args: string[]) {
@@ -68,6 +70,28 @@ async function requestBody(action: string, args: string[]) {
     if (timeType !== "MESSAGE_CREATED_AT" && timeType !== "TICKET_CREATED_AT")
       throw new Error("--time-type must be MESSAGE_CREATED_AT or TICKET_CREATED_AT");
     body.timeType = timeType;
+  }
+  const strategy = option(args, "--strategy-id") ?? supplied.strategyId;
+  if (strategy !== undefined && action !== "strategies")
+    throw new Error("--strategy-id requires strategies");
+  if (action === "strategies" || action === "strategy-top") {
+    if (body.intentId !== undefined || body.agentId !== undefined || body.toolId !== undefined)
+      throw new Error("Strategy reports do not support intent, agent or tool filters");
+    const duration = Date.parse(endDate) - Date.parse(startDate);
+    if (
+      !Number.isFinite(duration) ||
+      duration >= 31 * 86400000 ||
+      [startDate, endDate].some((date) => new Date(date).toISOString().slice(0, 10) !== date)
+    )
+      throw new Error("Strategy date range must be 1 to 31 days inclusive");
+    body.timeType = "MESSAGE_CREATED_AT";
+    if (action === "strategy-top") body.topN ??= 4;
+    else if (body.topN !== undefined) throw new Error("use strategy-top for --top-n");
+    if (strategy !== undefined) {
+      if (!/^\d+$/.test(String(strategy)) || !Number.isSafeInteger(Number(strategy)))
+        throw new Error("--strategy-id must be a non-negative integer");
+      body.strategyId = Number(strategy);
+    }
   }
   return body;
 }

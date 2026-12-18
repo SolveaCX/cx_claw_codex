@@ -4,6 +4,7 @@ import { runApi } from "../business.js";
 import { runAnalyticsAction } from "./analytics.js";
 import { runInsightsAction } from "./insights.js";
 import { runReportAction } from "./report.js";
+import { pageReports } from "./page-reports.js";
 
 import { ticketCommands } from "./ticket.js";
 import { integrationCommands } from "./integration.js";
@@ -395,6 +396,14 @@ export const resources = {
     ),
   },
   analytics: {
+    strategies: directAction(
+      "Daily first strategy usage",
+      "--start-date <YYYY-MM-DD> --end-date <YYYY-MM-DD> [--strategy-id <id>] [--bot-id <id>] [--channel <channel>]",
+    ),
+    "strategy-top": directAction(
+      "First strategy ranking (default: 4)",
+      "--start-date <YYYY-MM-DD> --end-date <YYYY-MM-DD> [--top-n <count>] [--bot-id <id>] [--channel <channel>]",
+    ),
     tickets: directAction(
       "Query Agent ticket metrics",
       "--start-date <YYYY-MM-DD> --end-date <YYYY-MM-DD> [--channel <channel>] [--bot-id <bot-id>]",
@@ -450,6 +459,15 @@ export const resources = {
     "inbox-scripts": directAction("Get Agent inbox drill-down scripts"),
   },
   report: {
+    ...Object.fromEntries(
+      Object.entries(pageReports).map(([name, spec]) => [
+        name,
+        directAction(
+          `${name}: ${spec.required || "no required fields"}`,
+          `${spec.required ? "--data <json>" : "[--data <json>]"}${spec.confirm ? " --confirm-report" : ""}`,
+        ),
+      ]),
+    ),
     transcript: reportAction(
       "transcript",
       "Query ticket detail metrics used by Agent Analytics",

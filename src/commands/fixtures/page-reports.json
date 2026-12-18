@@ -1,0 +1,473 @@
+[
+  {
+    "action": "performance",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/performance-snapshots/query",
+    "data": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai"
+    },
+    "expected": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "replyAgentQueryType": "AGENT",
+      "teamIdList": [],
+      "agentIdList": [],
+      "channelList": [],
+      "reportFamily": "TOTAL"
+    },
+    "confirm": false
+  },
+  {
+    "action": "performance",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/performance-snapshots/query",
+    "data": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "replyAgentQueryType": "DEPARTMENT",
+      "teamIdList": [9],
+      "channelList": ["gorgias/livechat", "whatsapp"]
+    },
+    "expected": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "replyAgentQueryType": "DEPARTMENT",
+      "teamIdList": [9],
+      "channelList": ["gorgias/livechat", "whatsapp"],
+      "agentIdList": [],
+      "reportFamily": "CHAT"
+    },
+    "confirm": false
+  },
+  {
+    "action": "performance-status",
+    "method": "GET",
+    "path": "/api_v2/as_bot/api/performance-snapshots/refresh",
+    "data": {},
+    "expected": {},
+    "confirm": false
+  },
+  {
+    "action": "performance-refresh",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/performance-snapshots/refresh",
+    "data": {
+      "timezone": "Asia/Shanghai"
+    },
+    "expected": {
+      "timezone": "Asia/Shanghai"
+    },
+    "confirm": true
+  },
+  {
+    "action": "performance-export",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/performance-snapshots/export",
+    "data": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "channelList": ["gorgias/email"],
+      "exportColumns": ["name"],
+      "exportScopeSummary": false,
+      "exportLabels": {
+        "name": "客服"
+      }
+    },
+    "expected": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "channelList": ["gorgias/email"],
+      "exportColumns": ["name"],
+      "exportScopeSummary": false,
+      "exportLabels": {
+        "name": "客服"
+      },
+      "replyAgentQueryType": "AGENT",
+      "teamIdList": [],
+      "agentIdList": [],
+      "reportFamily": "ASYNC"
+    },
+    "confirm": true
+  },
+  {
+    "action": "new-ticket-export",
+    "method": "POST",
+    "path": "/api_v2/tars/api/ticket-report/new-data/export",
+    "data": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "dateType": "DAY",
+      "dataType": "TICKET",
+      "queryMetrics": "CHANNEL"
+    },
+    "expected": {
+      "startTime": "2026-12-01T00:00:00+08:00",
+      "endTime": "2026-12-02T00:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "dateType": "DAY",
+      "dataType": "TICKET",
+      "queryMetrics": "CHANNEL"
+    },
+    "confirm": true
+  },
+  {
+    "action": "complaints",
+    "method": "GET",
+    "path": "/api_v2/tars/api/email-complaints/report",
+    "data": {
+      "start": "2026-12-01T00:00:00+08:00",
+      "end": "2026-12-02T00:00:00+08:00"
+    },
+    "expected": {
+      "start": "2026-12-01T00:00:00+08:00",
+      "end": "2026-12-02T00:00:00+08:00"
+    },
+    "confirm": false
+  },
+  {
+    "action": "complaint-list",
+    "method": "GET",
+    "path": "/api_v2/tars/api/email-complaints",
+    "data": {
+      "source": "SES"
+    },
+    "expected": {
+      "source": "SES",
+      "page": 1,
+      "pageSize": 20
+    },
+    "confirm": false
+  },
+  {
+    "action": "complaint-detail",
+    "method": "GET",
+    "path": "/api_v2/tars/api/email-complaints/123",
+    "data": {
+      "id": "123"
+    },
+    "expected": {},
+    "confirm": false
+  },
+  {
+    "action": "complaint-responses",
+    "method": "GET",
+    "path": "/api_v2/tars/api/email-complaints/tickets/T%231/responses",
+    "data": {
+      "ticketNumber": "T#1"
+    },
+    "expected": {},
+    "confirm": false
+  },
+  {
+    "action": "voice-overview",
+    "method": "POST",
+    "path": "/api_v2/as_bot/voice-report/overview",
+    "data": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0
+    },
+    "expected": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0
+    },
+    "confirm": false
+  },
+  {
+    "action": "customer-satisfaction",
+    "method": "POST",
+    "path": "/api_v2/as_bot/statement/customer-satisfaction/summary",
+    "data": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0
+    },
+    "expected": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0
+    },
+    "confirm": false
+  },
+  {
+    "action": "customer-satisfaction-list",
+    "method": "POST",
+    "path": "/api_v2/as_bot/statement/customer-satisfaction/message",
+    "data": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0,
+      "satisfied": false
+    },
+    "expected": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0,
+      "satisfied": false,
+      "page": 1,
+      "size": 10
+    },
+    "confirm": false
+  },
+  {
+    "action": "customer-satisfaction-export",
+    "method": "POST",
+    "path": "/api_v2/gpt/label/project/17/download/message/customer-satisfaction",
+    "data": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0
+    },
+    "expected": {
+      "projectId": 17,
+      "beginTimestamp": 1796083200000,
+      "endTimestamp": 1796169599999,
+      "timeOffset": 0
+    },
+    "confirm": true
+  },
+  {
+    "action": "voc-distribution",
+    "method": "POST",
+    "path": "/api_v2/gpt/ai-tag/classify/distribution",
+    "data": {
+      "projectId": 17,
+      "startTime": "2026-12-01 00:00:00",
+      "endTime": "2026-12-01 23:59:59",
+      "l1TagId": 9
+    },
+    "expected": {
+      "projectId": 17,
+      "startTime": "2026-12-01 00:00:00",
+      "endTime": "2026-12-01 23:59:59",
+      "l1TagId": 9
+    },
+    "confirm": false
+  },
+  {
+    "action": "voc-reports",
+    "method": "POST",
+    "path": "/api_v2/gpt/api/voc/reports/list",
+    "data": {
+      "projectId": 17
+    },
+    "expected": {
+      "projectId": 17,
+      "page": 1,
+      "size": 10
+    },
+    "confirm": false
+  },
+  {
+    "action": "voc-detail",
+    "method": "POST",
+    "path": "/api_v2/gpt/api/voc/reports/detail",
+    "data": {
+      "id": 3
+    },
+    "expected": {
+      "id": 3
+    },
+    "confirm": false
+  },
+  {
+    "action": "voc-config",
+    "method": "POST",
+    "path": "/api_v2/gpt/voc/config/get",
+    "data": {
+      "projectId": 17
+    },
+    "expected": {
+      "projectId": 17
+    },
+    "confirm": false
+  },
+  {
+    "action": "voc-config-save",
+    "method": "POST",
+    "path": "/api_v2/gpt/voc/config/save",
+    "data": {
+      "projectId": 17,
+      "useNewTag": true,
+      "generateReport": false
+    },
+    "expected": {
+      "projectId": 17,
+      "useNewTag": true,
+      "generateReport": false,
+      "autoGenerate": false,
+      "sampleCount": 1000,
+      "batchSize": 50
+    },
+    "confirm": true
+  },
+  {
+    "action": "voc-build",
+    "method": "POST",
+    "path": "/api_v2/gpt/voc/config/build-latest",
+    "data": {
+      "projectId": 17,
+      "startTime": "2026-12-01 00:00:00",
+      "endTime": "2026-12-01 23:59:59"
+    },
+    "expected": {
+      "projectId": 17,
+      "startTime": "2026-12-01 00:00:00",
+      "endTime": "2026-12-01 23:59:59"
+    },
+    "confirm": true
+  },
+  {
+    "action": "tag-monitor",
+    "method": "GET",
+    "path": "/api_v2/gpt/label/project/17/getMonitor",
+    "data": {
+      "projectId": 17
+    },
+    "expected": {},
+    "confirm": false
+  },
+  {
+    "action": "tag-monitor-set",
+    "method": "GET",
+    "path": "/api_v2/gpt/label/project/17/updateMonitor",
+    "data": {
+      "projectId": 17,
+      "isMonitor": false
+    },
+    "expected": {
+      "isMonitor": false
+    },
+    "confirm": true
+  },
+  {
+    "action": "tag-test",
+    "method": "POST",
+    "path": "/api_v2/gpt/label/project/17/analysis",
+    "data": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "type": "INBOX",
+      "projectId": 17
+    },
+    "expected": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "type": "INBOX"
+    },
+    "confirm": true
+  },
+  {
+    "action": "tag-test",
+    "method": "POST",
+    "path": "/api_v2/gpt/label/project/17/analysis",
+    "data": {
+      "type": "FILE",
+      "projectId": 17,
+      "path": "uploads/data.xlsx"
+    },
+    "expected": {
+      "type": "FILE",
+      "path": "uploads/data.xlsx"
+    },
+    "confirm": true
+  },
+  {
+    "action": "survey-options",
+    "method": "GET",
+    "path": "/api_v2/as_bot/api/rpt-dashboard/support/satisfaction/options",
+    "data": {},
+    "expected": {},
+    "confirm": false
+  },
+  {
+    "action": "survey-metrics",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/rpt-dashboard/support/satisfaction/metrics",
+    "data": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "timeZone": "Asia/Shanghai",
+      "surveyTemplateId": 3
+    },
+    "expected": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "timeZone": "Asia/Shanghai",
+      "surveyTemplateId": 3
+    },
+    "confirm": false
+  },
+  {
+    "action": "survey-chart",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/rpt-dashboard/support/satisfaction/metrics/charts/trend",
+    "data": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "timeZone": "Asia/Shanghai",
+      "surveyTemplateId": 3,
+      "chartKey": "trend"
+    },
+    "expected": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "timeZone": "Asia/Shanghai",
+      "surveyTemplateId": 3
+    },
+    "confirm": false
+  },
+  {
+    "action": "survey-responses",
+    "method": "POST",
+    "path": "/api_v2/as_bot/api/rpt-dashboard/support/satisfaction/responses/page",
+    "data": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "timeZone": "Asia/Shanghai",
+      "surveyTemplateId": 3,
+      "ratingType": "negative"
+    },
+    "expected": {
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "timeZone": "Asia/Shanghai",
+      "surveyTemplateId": 3,
+      "ratingType": "negative",
+      "pageNum": 1,
+      "pageSize": 10
+    },
+    "confirm": false
+  },
+  {
+    "action": "survey-detail",
+    "method": "GET",
+    "path": "/api_v2/as_bot/api/rpt-dashboard/support/satisfaction/tickets/99/response",
+    "data": {
+      "ticketId": "99",
+      "responseId": 2,
+      "expectedScore": 0
+    },
+    "expected": {
+      "responseId": 2,
+      "expectedScore": 0
+    },
+    "confirm": false
+  }
+]

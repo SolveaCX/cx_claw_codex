@@ -1,4 +1,5 @@
 import { option } from "../args.js";
+import { pageReports, runPageReport } from "./page-reports.js";
 import { SolveaClient } from "../solvea/client.js";
 import { jsonData } from "../solvea/input.js";
 import type { Session } from "../types.js";
@@ -31,7 +32,7 @@ const PATHS = {
 export type ReportAction = keyof typeof PATHS;
 
 function isReportAction(value: string | undefined): value is ReportAction {
-  return value !== undefined && value in PATHS;
+  return value !== undefined && Object.hasOwn(PATHS, value);
 }
 
 async function legacyBody(args: string[], action: ReportAction) {
@@ -144,6 +145,11 @@ export async function runReportAction(
   action: string | undefined,
   args: string[],
 ) {
+  if (action && Object.hasOwn(pageReports, action)) {
+    const result = await runPageReport(new SolveaClient(session), action, args);
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
   if (!isReportAction(action)) throw new Error(`unknown report action: ${action ?? "<missing>"}`);
   const client = new SolveaClient(session);
   const inspectionAction = action.startsWith("inspection");
