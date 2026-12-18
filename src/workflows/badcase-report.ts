@@ -1,6 +1,6 @@
 import { readFile, writeFile, mkdir, rename, rm, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import ExcelJS from "exceljs";
+import { createWorkbook } from "./excel.js";
 import { option } from "../args.js";
 import { reportMarkdown } from "./report-markdown.js";
 
@@ -277,7 +277,7 @@ export async function renderBadcaseReport(data: unknown, outputDir: string) {
     .replace("__WORKBENCH_DATA__", () =>
       embeddedJson({ ...data, presentation: { cases: caseMarkdown, messages: messageMarkdown } }),
     );
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   const sheet = workbook.addWorksheet("诊断明细", {
     views: [{ state: "frozen", xSplit: 2, ySplit: 1, showGridLines: false, zoomScale: 85 }],
   });

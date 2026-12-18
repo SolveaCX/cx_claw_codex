@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
-import ExcelJS from "exceljs";
+import { createWorkbook } from "./excel.js";
 import type { Session } from "../types.js";
 import { option } from "../args.js";
 import { stateRoot, outputRoot, readJson, writeJson } from "./common.js";
@@ -157,7 +157,7 @@ async function snapshot(session: Session, action: string, args: string[]) {
   // 新任务目录独占创建，避免同名任务覆盖之前的快照。
   await mkdir(stateRoot("ticket-analytics"), { recursive: true });
   await mkdir(dir);
-  const workbook = new ExcelJS.Workbook(),
+  const workbook = await createWorkbook(),
     used = new Set<string>();
   for (const [name, rows] of Object.entries(datasets)) {
     const base =

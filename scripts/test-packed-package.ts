@@ -1,5 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
@@ -47,6 +56,31 @@ try {
   execFileSync(bin, ["doctor"], { env, stdio: "inherit" });
   const help = execFileSync(bin, ["ticket", "get", "--help"], { env, encoding: "utf8" });
   if (!help.includes("ticketNumber")) throw new Error("packed ticket CLI is missing");
+  // A broken Excel install must not block unrelated CLI commands.
+  const runtime = join(packageRoot, "dist", "excel-runtime.cjs");
+  const hidden = join(temp, "hidden.cjs");
+  renameSync(runtime, hidden);
+  try {
+    const agentHelp = execFileSync(bin, ["agent", "list", "--help"], { env, encoding: "utf8" });
+    if (!agentHelp.includes("agent list")) throw new Error("agent CLI requires Excel");
+  } finally {
+    renameSync(hidden, runtime);
+  }
+
+  const labels = join(temp, "labels.json");
+  const workbookFile = join(temp, "labels.xlsx");
+  writeFileSync(labels, JSON.stringify([{ path: ["package-check"] }]));
+  execFileSync(
+    bin,
+    ["workflow", "label-import", "--init", "--input", labels, "--output", workbookFile],
+    { env },
+  );
+  const ExcelJS = createRequire(import.meta.url)(runtime) as typeof import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(workbookFile);
+  if (workbook.getWorksheet("labels")?.getCell("A3").value !== "package-check")
+    throw new Error("packed Excel round trip failed");
+
   const reportData = join(temp, "report.json");
   writeFileSync(reportData, JSON.stringify({ kpis: [{ label: "Tickets", value: 2 }] }));
   const output = join(temp, "ticket-report.html");

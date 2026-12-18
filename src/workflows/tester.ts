@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import ExcelJS from "exceljs";
+import { createWorkbook } from "./excel.js";
 import type { Session } from "../types.js";
 import { option } from "../args.js";
 import { SolveaClient } from "../solvea/client.js";
@@ -72,7 +72,7 @@ function replyMetadataText(value: unknown) {
 
 async function casesFrom(file: string) {
   if (file.endsWith(".json")) return asRows(await readJson(file));
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   await workbook.xlsx.readFile(file);
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new Error("cases workbook has no worksheet");
@@ -95,7 +95,7 @@ export async function buildWorkbook(cases: JsonObject[], selectedMode: "chatflow
   if (cases.length > limit)
     throw new Error(`${selectedMode} batch testing supports at most ${limit} cases`);
 
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   const sheet = workbook.addWorksheet("Batch Test");
   const instruction =
     selectedMode === "chatflow"

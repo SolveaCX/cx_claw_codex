@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import { createWorkbook } from "./excel.js";
 import { promises as fs } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { option } from "../args.js";
@@ -44,7 +44,7 @@ export async function generateLabelImport(args: string[]) {
     option(args, "--output") ??
     join(stateDir("solvea-kit"), init ? "labels_init.xlsx" : "labels_update.xlsx");
   const labels = labelsFrom(await readJson(input));
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   const sheet = workbook.addWorksheet("labels");
   if (init) {
     sheet.addRow([INIT_NOTICE]);

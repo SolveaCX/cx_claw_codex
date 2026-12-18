@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import ExcelJS from "exceljs";
+import { createWorkbook } from "./excel.js";
 import type { Session } from "../types.js";
 import { flag, option } from "../args.js";
 import { SolveaClient } from "../solvea/client.js";
@@ -40,7 +40,7 @@ async function loadRows(file: string): Promise<JsonObject[]> {
     const value = await readJson<unknown>(file);
     return asRows(value);
   }
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   await workbook.xlsx.readFile(file);
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new Error("input workbook has no worksheet");
@@ -63,7 +63,7 @@ async function writeRows(file: string, rows: JsonObject[]) {
     await writeJson(file, rows);
     return;
   }
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   const sheet = workbook.addWorksheet("results");
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   sheet.addRow(keys);
