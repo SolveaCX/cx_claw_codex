@@ -1,3 +1,4 @@
+import { runVocTagAction } from "./voc-tag.js";
 import type { Session } from "../types.js";
 import { runApi } from "../business.js";
 import { runAnalyticsAction } from "./analytics.js";
@@ -24,6 +25,36 @@ const reportAction = (actionName: string, summary: string, usage = "") =>
   action(`report-${actionName}`, summary, usage);
 
 export const resources = {
+  "voc-tag": {
+    tree: directAction(
+      "Read the full VOC tag tree, including deeper generated levels",
+      "--project-id <id> [--parent-id <id>]",
+    ),
+    list: directAction(
+      "Page VOC root tags (children are not expanded)",
+      "--project-id <id> [--page <n>] [--page-size <n>] [--name <text>] [--level <n>]",
+    ),
+    create: directAction(
+      "Create an L1–L3 VOC tag",
+      "--project-id <id> --name <text> [--description <text>] [--parent-id <id>]",
+    ),
+    update: directAction(
+      "Edit a VOC tag, preserving omitted fields",
+      "--project-id <id> --id <id> [--name <text>] [--description <text>] [--parent-id <id|null>]",
+    ),
+    delete: directAction(
+      "Delete a VOC tag and all descendants",
+      "--project-id <id> --id <id> --confirm-delete",
+    ),
+    toggle: directAction(
+      "Enable or disable a VOC tag and all descendants",
+      "--project-id <id> --id <id> --enable | --disable",
+    ),
+    import: directAction(
+      "Preview or execute a bounded VOC tag import",
+      "--project-id <id> --data-file <path> [--dry-run | --commit]",
+    ),
+  },
   ticket: readActionDefinitions(ticketCommands),
   integration: readActionDefinitions(integrationCommands),
   agent: {
@@ -619,6 +650,7 @@ export async function runResourceCommand(
     return;
   }
   if (resource === "insights") return runInsightsAction(session, action, args);
+  if (resource === "voc-tag") return runVocTagAction(session, action, args);
   if (resource === "analytics") return runAnalyticsAction(session, action, args);
   if (resource === "report") return runReportAction(session, action, args);
   if (!definition.command) throw new Error(`${resource} ${action} has no implementation`);

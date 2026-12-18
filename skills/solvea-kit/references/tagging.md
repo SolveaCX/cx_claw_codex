@@ -2,7 +2,7 @@
 
 这里对接的是 `tagSetting` 页面使用的标签树，用于维护标签组、标签节点，以及通过 Excel 批量初始化或更新标签。
 
-注意：当前页面使用的是 `/api_v2/gpt/label/project/...` 这组接口；`/ai-tag/*` 是另一套标签能力，不在本流程内。
+注意：当前页面使用的是 `/api_v2/gpt/label/project/...` 这组接口；`/ai-tag/*` 是另一套标签能力，不在本流程内。用户指向「数据分析 → VOC Tag → Tag Management」时，转到 `agent-analytics` 的 `references/voc-tags.md`，使用 `voc-tag` 命令管理或导入，不使用本文件的 Excel uploadLabel 流程。
 
 ## API
 
