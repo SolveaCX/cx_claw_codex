@@ -27,7 +27,8 @@ node "<PLUGIN_ROOT>/plugin-cli.mjs" api <legacy-command> --pretty
 | 策略创建、查询、更新、启停、entity condition | 本 skill：`references/strategy.md` |
 | 变量系统字段查询、初始化、创建、更新、删除、启停 | 本 skill：`references/variables.md` |
 | AI 质检开关、规则、自定义规则、预警 | 本 skill：`references/quality-inspection.md` |
-| 标签树 / 标签组 / 标签节点 / 批量导入 | 本 skill：`references/tagging.md` |
+| 新版 VOC Tag / Tag Management / VOC 标签批量导入 | `agent-analytics`：`references/voc-tags.md`，使用 `voc-tag` 命令 |
+| 旧版 tagSetting 标签树 / 标签组 / 标签节点 / 批量导入 | 本 skill：`references/tagging.md` |
 | SINGLE_AGENT / 语音 Agent / MULTI_AGENT / CHAT_FLOW / 工具配置 | `agent-builder` |
 | CHAT_FLOW 图构建、校验、迁移 | `agent-builder` |
 | 售前 POC 流程、POC 测试手册 | `poc` |

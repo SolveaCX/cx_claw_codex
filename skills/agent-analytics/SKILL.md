@@ -1,6 +1,6 @@
 ---
 name: agent-analytics
-description: Inbox（Agent 会话记录）的查询与运营分析。Shulex 客服智能体（AI Agent）运营数据分析。用于按时间范围统计指标、趋势、排行、报表、失败原因和运营下钻；包括工具缺参、工具失败、转人工原因等聚合统计。
+description: Inbox（Agent 会话记录）的查询与运营分析。Shulex 客服智能体（AI Agent）运营数据分析。用于按时间范围统计指标、趋势、排行、报表、失败原因和运营下钻；包括工具缺参、工具失败、转人工原因等聚合统计，以及新版 VOC Tag 标签树管理和批量导入。
 ---
 
 # Agent Analytics
@@ -12,6 +12,8 @@ description: Inbox（Agent 会话记录）的查询与运营分析。Shulex 客�
 在本 skill 中，数据分析页面中的**工单即 Agent 会话记录**，也是收件箱数据。统计指标默认通过系统正式的 Agent 看板（`/chatReport` 对应的 `chat-report/*` 接口）获取，工单明细和完整对话通过 Agent 会话记录接口获取。历史过渡的 `/dashboard` 页面已下线，禁止对其对接。
 
 ## 场景分流
+
+- 新版「数据分析 → VOC Tag → Tag Management」标签树查询、新增、修改、启停、删除和批量导入：读取 `references/voc-tags.md`。纯标签管理不要求时间范围，不使用旧 AI Tags 接口。
 
 - 查询首页指标、意图/Agent 排行、工具调用和标准趋势：读取 `references/chat-report-fields.md`。
 - 查询标签、知识、自学习、转人工原因、LiveChat、满意度明细、质检详情或导出：读取 `references/report-fields.md`。这些接口仍由当前系统详情页使用，不按“旧版”限制调用。
