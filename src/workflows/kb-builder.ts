@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import ExcelJS from "exceljs";
+import { createWorkbook } from "./excel.js";
 import type { Session } from "../types.js";
 import { flag, option, options } from "../args.js";
 import { SolveaClient } from "../solvea/client.js";
@@ -486,7 +486,7 @@ async function importTemplates(client: SolveaClient, args: string[]) {
   const skippedDuplicates: JsonObject[] = [];
   if (planFile) rows.push(...asRows(await readJson(source)));
   else {
-    const workbook = new ExcelJS.Workbook();
+    const workbook = await createWorkbook();
     if (source.toLowerCase().endsWith(".csv")) await workbook.csv.readFile(source);
     else if (/\.xls(?:x|m)$/i.test(source)) await workbook.xlsx.readFile(source);
     else throw new Error("only .xlsx, .xlsm, and .csv files are supported");
@@ -636,7 +636,7 @@ async function exportKnowledge(client: SolveaClient, args: string[]) {
   }
   const output =
     option(args, "--output") ?? join(outputRoot("kb-builder"), `knowledge_${Date.now()}.xlsx`);
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   const sheet = workbook.addWorksheet("knowledge");
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   sheet.addRow(keys);
@@ -669,7 +669,7 @@ export async function runKbBuilder(
 
 async function extractTicketQa(args: string[]) {
   const file = option(args, "--xlsx", true)!;
-  const workbook = new ExcelJS.Workbook();
+  const workbook = await createWorkbook();
   await workbook.xlsx.readFile(file);
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new Error("workbook has no worksheet");
