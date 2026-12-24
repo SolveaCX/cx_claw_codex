@@ -1,4 +1,5 @@
 import { pathSegment, sanitize, type ReadCommand } from "./read-client.js";
+import { performanceScope } from "./page-reports.js";
 
 export const ticketCommands: Record<string, ReadCommand> = {
   list: {
@@ -924,56 +925,38 @@ export const ticketCommands: Record<string, ReadCommand> = {
   "reports-performance-v2": {
     parameters: {
       timezone: { type: "string", required: true },
-      startDate: { type: "string" },
-      endDate: { type: "string" },
-      startTime: { type: "string" },
-      endTime: { type: "string" },
+      startTime: { type: "string", required: true },
+      endTime: { type: "string", required: true },
       channelList: { type: "string[]" },
       agentIdList: { type: "integer[]" },
-      supportEmailIdList: { type: "integer[]" },
-      platformList: { type: "string[]" },
-      channelIdList: { type: "integer[]" },
-      dateType: { type: "string" },
       replyAgentQueryType: { type: "string" },
-      queryMetrics: { type: "string" },
-      dataType: { type: "string" },
+      reportFamily: { type: "string" },
+      teamIdList: { type: "integer[]" },
     },
     async run(client, params) {
       const {
         timezone,
-        startDate,
-        endDate,
         startTime,
         endTime,
         channelList,
         agentIdList,
-        supportEmailIdList,
-        platformList,
-        channelIdList,
-        dateType,
         replyAgentQueryType,
-        queryMetrics,
-        dataType,
+        reportFamily,
+        teamIdList,
       } = params;
 
-      return await client.post("/api_v2/tars/api/ticket-report/reply-agent/v2", {
-        body: {
-          timezone: timezone,
-          startDate: startDate,
-          endDate: endDate,
-          startTime: startTime,
-          endTime: endTime,
-          channelList: channelList,
-          agentIdList: agentIdList,
-          supportEmailIdList: supportEmailIdList,
-          platformList: platformList,
-          channelIdList: channelIdList,
-          dateType: dateType,
-          replyAgentQueryType: replyAgentQueryType,
-          queryMetrics: queryMetrics,
-          dataType: dataType,
-        },
-      });
+      const body = {
+        startTime,
+        endTime,
+        timezone,
+        replyAgentQueryType,
+        reportFamily,
+        agentIdList: agentIdList ?? [],
+        teamIdList: teamIdList ?? [],
+        channelList: channelList ?? [],
+      };
+      performanceScope(body);
+      return await client.post("/api_v2/as_bot/api/performance-snapshots/query", { body });
     },
   },
   "reports-today": {
