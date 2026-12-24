@@ -10,7 +10,7 @@ type PageReport = {
   confirm?: boolean;
 };
 
-function performanceScope(data: JsonObject) {
+export function performanceScope(data: JsonObject) {
   const dimension = (data.replyAgentQueryType ??= "AGENT");
   if (dimension !== "AGENT" && dimension !== "DEPARTMENT")
     throw new Error("Expected AGENT or DEPARTMENT");
@@ -46,7 +46,15 @@ function performanceScope(data: JsonObject) {
     }),
   );
   if (families.size > 1) throw new Error("Cannot mix CHAT and ASYNC channels");
-  data.reportFamily = families.values().next().value ?? "TOTAL";
+  const inferredFamily = families.values().next().value ?? "TOTAL";
+  if (
+    data.reportFamily !== undefined &&
+    !["TOTAL", "ASYNC", "CHAT"].includes(String(data.reportFamily))
+  )
+    throw new Error("Expected reportFamily TOTAL, ASYNC or CHAT");
+  if (data.reportFamily !== undefined && families.size && data.reportFamily !== inferredFamily)
+    throw new Error("reportFamily does not match channelList");
+  data.reportFamily ??= inferredFamily;
 }
 
 function checkRange(data: JsonObject, startKey: string, endKey: string, pattern: RegExp) {
